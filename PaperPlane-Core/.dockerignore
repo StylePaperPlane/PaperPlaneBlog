@@ -1,7 +1,0 @@
-pgdata
-upload-dir
-target
-.env
-.env.*
-.git
-*.log

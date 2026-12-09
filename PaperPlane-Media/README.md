@@ -1,6 +1,6 @@
 # PaperPlane Media
 
-音乐目录、上传发布、分段授权和风控由一个 Rust crate 管理；Java Core 继续承载博客业务并通过内部接口验证管理员身份。所有音乐 API 使用 `/v2`。协议来源是 Rust 类型导出的 [OpenAPI](contracts/openapi.json)，前端类型由它生成。
+同一个 Rust crate 管理音乐目录、上传发布、分段授权和风控。博客后端由 PaperPlane-Core2 提供，Rust 通过其内部接口验证管理员身份。所有音乐 API 使用 `/v2`。协议由 Rust 类型导出为 [OpenAPI](contracts/openapi.json)，前端从该契约生成类型。
 
 | 模块 | 对外职责 | 隐藏的工作 |
 | --- | --- | --- |

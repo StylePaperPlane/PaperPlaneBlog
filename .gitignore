@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-.mvn/wrapper/maven-wrapper.jar
 
 # Frontend build output and local caches
 dist/
@@ -39,8 +38,6 @@ logs/
 *.dump
 *.sql
 !PaperPlane-Core2/migrations/*.sql
-!PaperPlane-Core/db_init/*.sql
-!PaperPlane-Core/src/main/resources/db_init/*.sql
 !PaperPlane-Media/migrations/
 !PaperPlane-Media/migrations/*.sql
 !PaperPlane-Media/deploy/roles.sql

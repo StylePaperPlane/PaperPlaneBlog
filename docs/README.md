@@ -1,6 +1,6 @@
 # PaperPlane Blog
 
-PaperPlane Blog uses React/Vite, a Go blog backend, a Rust music service, and the existing PostgreSQL database. Originally based on Memory Blog. The Go implementation is validated locally; production currently retains Java until the documented coordinated switch.
+PaperPlane Blog uses React/Vite, the PaperPlane-Core2 Go blog backend, a Rust music service, and PostgreSQL. The project was originally based on Memory Blog.
 
 ## Preview
 
@@ -21,7 +21,6 @@ http://blog.paperplane.codes/
 
 - `PaperPlane-Blog`: frontend application.
 - `PaperPlane-Core2`: Go blog API, authentication, settings and image management; see [architecture and setup](../PaperPlane-Core2/README.md).
-- `PaperPlane-Core`: original Java source and existing data directories, retained as a reference; no runtime fallback from Go.
 - `PaperPlane-Media`: Rust music ingestion, PPM2 segment authorization and risk controls; see [module and operations guide](../PaperPlane-Media/README.md).
 - `docker-compose.deploy.yml`: example full-stack Docker Compose deployment.
 
@@ -48,8 +47,8 @@ npm ci
 npm run dev
 ```
 
-Use Node 24.22.0 and the Go version pinned in go.mod. From the repository root, `node scripts/check.mjs --docker` also covers Go format/vet/race/integration tests and a stripped static release build, alongside frontend, Rust, Java reference tests and Chromium/Firefox/WebKit playback checks against disposable PostgreSQL. `node scripts/check.mjs --scope=go --docker` checks only Go and its switch configuration tool. See [Go/frontend cutover](../PaperPlane-Core2/docs/cutover.md) to preserve the exact running Rust deployment.
+Use Node 24.22.0 and the Go version pinned in go.mod. From the repository root, `node scripts/check.mjs --docker` covers Go format, vet, race and integration tests, a stripped static Go release build, frontend and Rust checks, and Chromium, Firefox and WebKit playback against disposable PostgreSQL. Use `node scripts/check.mjs --scope=go --docker` for Go checks.
 
 ## Existing Database
 
-Go requires the existing schema and data. Startup does not create tables, accounts or starter content, migrate passwords, or rewrite data. Integration fixtures are restricted to a disposable core2_check database. Old Java API routes and JWTs are not accepted; deploy the corresponding frontend and sign in again when switching.
+Go requires the existing PostgreSQL schema. When using the root Compose file, the bind mounts point to `data/pgdata` and `data/upload-dir` for PostgreSQL and uploads. For an existing local checkout with data under `PaperPlane-Core`, stop its Compose stack and move the existing `pgdata` and `upload-dir` directories into `data/` before starting the updated stack. Integration tests use the dedicated disposable `core2_check` database.

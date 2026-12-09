@@ -304,7 +304,7 @@ services:
       -
         bind:
           create_host_path: true
-        source: "./PaperPlane-Core/upload-dir"
+        source: "./data/upload-dir"
         target: "/paperplane/upload-dir"
         type: "bind"
       -
@@ -361,7 +361,7 @@ services:
     networks:
       - paperplane_network
     volumes:
-      - ./PaperPlane-Core/pgdata:/var/lib/postgresql/data
+      - ./data/pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U paperplane -d paperplane"]
       interval: 5s
@@ -428,7 +428,7 @@ services:
       -
         bind:
           create_host_path: true
-        source: "./PaperPlane-Core/upload-dir"
+        source: "./data/upload-dir"
         target: "/paperplane/upload-dir"
         type: "bind"
       -
