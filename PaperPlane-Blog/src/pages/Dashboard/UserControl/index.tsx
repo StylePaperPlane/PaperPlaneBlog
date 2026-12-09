@@ -4,9 +4,10 @@ import "./index.sass"
 import { Fab, TextField } from "@mui/material";
 import Button from '@mui/material/Button';
 import ArrowBackIosIcon from "@mui/icons-material/ArrowBackIos";
-import React, {useEffect, useState} from "react";
+import React, {useEffect, useState, useRef} from "react";
 import { webInfo } from "../../../interface/Setting";
-import http from "../../../apis/axios.tsx";
+import deleteToken from '../../../apis/deleteToken';
+import {blogRequest} from '../../../features/blog-api/request';
 import {useNavigate} from "react-router-dom";
 
 const defaultWebInfo: webInfo = {
@@ -20,22 +21,18 @@ const defaultWebInfo: webInfo = {
     socialEmail: '',
     socialBilibili: '',
     socialQQ: '',
-    socialNeteaseCloud: '',
-    openAiToken: '',
-    neteaseCookies: '',
-    githubToken: ''
+    socialNeteaseCloud: ''
 };
 
 const normalizeWebInfo = (data?: Partial<webInfo>): webInfo => {
-    const next = {...defaultWebInfo, ...data};
-
     return Object.fromEntries(
-        Object.entries(next).map(([key, value]) => [key, value ?? ''])
-    ) as unknown as webInfo;
+        (Object.keys(defaultWebInfo) as (keyof webInfo)[]).map(key => [key, data?.[key] ?? ''])
+    ) as webInfo;
 };
 
 const UserControl = () => {
     const navigate = useNavigate()
+    const loadedAccount=useRef('')
     const [webInfo, setWebInfo] = useState<webInfo>(defaultWebInfo);
 
     useEffect(() => {
@@ -44,12 +41,10 @@ const UserControl = () => {
 
 
     const getSetting = () => {
-        http({
-            url: '/api/protected/websetting',
-            method: 'GET'
-        }).then((res) => {
+        blogRequest('getSettings').then((res) => {
             if(res.status === 200){
                 setWebInfo(normalizeWebInfo(res.data.data))
+                loadedAccount.current=res.data.data.userAccount
             }
         })
     }
@@ -66,14 +61,11 @@ const UserControl = () => {
 
     const handleSubmit: React.FormEventHandler<HTMLFormElement> | undefined = (e) => {
         e.preventDefault();
-        http({
-            url: '/api/protected/websetting',
-            method: 'POST',
-            data: normalizeWebInfo(webInfo)
-        }).then((res) => {
+        blogRequest('updateSettings', {body:normalizeWebInfo(webInfo)}).then((res) => {
             if(res.status === 200){
-                getSetting()
-                message.success("保存成功")
+                if (webInfo.userPassword || webInfo.userAccount!==loadedAccount.current) {
+                    deleteToken(); navigate('/login', {replace:true}); message.success('账号凭据已更新，请重新登录');
+                } else {getSetting(); message.success("保存成功");}
             }
         }).catch((error) => {
             if (error?.response?.status === 403) {

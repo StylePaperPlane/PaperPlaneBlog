@@ -1,0 +1,31 @@
+{
+  "tracks": 21,
+  "converted": 21,
+  "failed": 0,
+  "verified": true,
+  "resumeVerified": true,
+  "formats": {
+    "mp3": 2,
+    "flac": 19
+  },
+  "segments": 838,
+  "encodedFramesVerified": true,
+  "trimmedPcmVerified": true,
+  "cutover": {
+    "verified": true,
+    "databaseSwapSeconds": 0.313,
+    "tracks": 21,
+    "businessTablesUnchanged": 12,
+    "musicMetadataUnchanged": true,
+    "playlistsUnchanged": true,
+    "oldSessionsInvalidated": true,
+    "sqlSha256": "39c092e3ea3b013faef294df5878d76895cba5de95eeb5df4a0db9c70b70c3e2",
+    "scope": "isolated media schema/database transaction only; image restart, TLS and CDN purge are production gates"
+  },
+  "privatePackage": {
+    "path": "D:\\Project\\Web\\migration-tools-20261017\\offline-ppm2-cutover-20261018.zip",
+    "bytes": 628027129,
+    "sha256": "614fa410b66a1a57c7863f8c1f6a3f13a6f8f2da702530186906ca0c51b73880",
+    "files": 985
+  }
+}

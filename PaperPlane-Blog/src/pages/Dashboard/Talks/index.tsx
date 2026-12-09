@@ -1,12 +1,10 @@
 import './index.sass'
-import {Avatar, Card, Col, Form, Input, message, Modal, Popconfirm, Row} from "antd";
-import { EditOutlined,DeleteOutlined  } from '@ant-design/icons';
-import { ConfigProvider } from 'antd/lib';
-import NewButton from "../../../components/Buttons/NewButton";
-import SearchButton from "../../../components/Buttons/SearchButton";
+import {Pagination} from 'antd';
+import {Avatar, Button, Card, Col, Form, Input, message, Modal, Popconfirm, Row} from "antd";
+import {EditOutlined, DeleteOutlined, PlusOutlined} from '@ant-design/icons';
+import DashboardToolbar from '../ui/DashboardToolbar';
 import {useEffect, useState} from "react";
 import {Talk, updateTalk} from "../../../interface/TalkType";
-import dayjs from "dayjs";
 import {useSelector} from "react-redux";
 import UserState from "../../../interface/UserState";
 import {createTalk, delTalkById, getTalkList, updateTalkById} from "../../../apis/TalkMethods.tsx";
@@ -17,26 +15,25 @@ const Comments = () => {
     const [form] = Form.useForm();
     const [open, setOpen] = useState(false);
     const [confirmLoading, setConfirmLoading] = useState(false);
-    const [talks,setTalks] = useState([])
+    const [talks,setTalks] = useState<Talk[]>([])
+    const [page,setPage] = useState(1);
+    const [total,setTotal] = useState(0);
+    const [revision,setRevision] = useState(0);
     const [isEdit,setEdit] = useState(0)
     const avatar = useSelector((state: { user: UserState }) => state.user.avatar);
 
 
+    const initTalkList = async () => {setRevision(value => value + 1);};
     useEffect(() => {
-        initTalkList().then((res) => {
-            setTalks(res)
-        })
-    },[])
-
-    //获取说说
-    const initTalkList = async () => {
-        const res = await getTalkList()
-        if(res.status === 200){
-            return res.data.data
-        }else {
-            message.error("获取失败")
-        }
-    }
+        const controller = new AbortController();
+        getTalkList({page, pageSize: 8}, controller.signal).then(res => {
+            if (controller.signal.aborted) return;
+            const last = Math.max(1, Math.ceil(res.data.total / 8));
+            if (page > last) {setPage(last);return;}
+            setTotal(res.data.total);setTalks(res.data.data);
+        }).catch(() => {if (!controller.signal.aborted) message.error('获取说说失败');});
+        return () => controller.abort();
+    }, [page, revision]);
 
     const showModal = () => {
         setOpen(true);
@@ -55,14 +52,12 @@ const Comments = () => {
         if (isEdit !== 0) {
             const data: updateTalk = {
                 talkTitle: form.getFieldsValue().talkTitle,
-                content: form.getFieldsValue().content,
-                updateTime: dayjs(new Date()).format("YYYY-MM-DD HH:mm:ss")
+                content: form.getFieldsValue().content
             }
             // 更新
             updateTalkById(data,isEdit).then(async (res: { status: number; }) => {
                 if (res.status == 200) {
-                    initTalkList().then((res) => {
-                        setTalks(res)
+                    initTalkList().then(() => {
                         message.success("更新成功")
                         setEdit(0);
                         form.resetFields();
@@ -98,8 +93,7 @@ const Comments = () => {
         try {
             const res = await delTalkById(id);
             if (res.status === 200) {
-                const newTalks = await initTalkList();
-                setTalks(newTalks);
+                await initTalkList();
                 message.success("删除成功");
             } else {
                 await message.error("删除失败");
@@ -112,16 +106,10 @@ const Comments = () => {
     //表单提交
     const onFinish = async () => {
         const formValues = form.getFieldsValue();
-        const data: Talk = {
-            ...formValues,
-            createTime: dayjs(new Date()).format("YYYY-MM-DD HH:mm:ss"),
-            updateTime: dayjs(new Date()).format("YYYY-MM-DD HH:mm:ss")
-        }
+        const data: updateTalk = {talkTitle:formValues.talkTitle, content:formValues.content}
         const res = await createTalk(data)
         if(res.status === 200){
-            initTalkList().then((res) => {
-                setTalks(res)
-            })
+            await initTalkList();
         }
     };
 
@@ -140,22 +128,7 @@ const Comments = () => {
 
 
     return <div className='Comments_Body allin'>
-        <ConfigProvider
-            theme={{
-                components: {
-                    Card: {
-                    },
-                },
-            }}
-        >
-            <div className="action">
-                <NewButton onClick={showModal}/>
-                <div style={{ display: "flex", flexDirection: 'row', alignItems: 'center' }}>
-                    <h2> <i className="iconfont icon-pinglun4" style={{ fontWeight: '100', fontSize: 50, color: '#13a8a8' }} /> 说说  </h2>
-
-                </div>
-                <SearchButton style={{marginLeft: '50px'}}/>
-            </div>
+            <DashboardToolbar title="说说" actions={<Button type="primary" icon={<PlusOutlined/>} onClick={showModal}>添加</Button>}/>
             <Row gutter={16} style={{ display: 'grid',
                 gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
                 gridGap: 30 }}>
@@ -166,16 +139,16 @@ const Comments = () => {
                             style={{ width: 300, marginTop: 25 ,fontWeight:600}}
                             className='talkCard'
                             actions={[
-                                <EditOutlined key="edit" onClick={()=>change_comment(talk)}/>,
+                                <Button key="edit" type="text" icon={<EditOutlined/>} onClick={()=>change_comment(talk)}>编辑</Button>,
                                 <Popconfirm
                                     title="删除确认"
                                     description="确定删除此说说?"
                                     onConfirm={()=>confirm(talk.talkKey)}
-                                    okText="Yes"
-                                    cancelText="No"
-                                    style={{position: 'absolute'}}
+                                    okText="删除"
+                                    cancelText="取消"
+                                    key="delete"
                                 >
-                                    <DeleteOutlined key="delete" />
+                                    <Button type="text" danger icon={<DeleteOutlined/>}>删除</Button>
                                 </Popconfirm>
                             ]}
                         >
@@ -188,6 +161,7 @@ const Comments = () => {
                     </Col>
                 ))}
             </Row>
+            <Pagination current={page} total={total} pageSize={8} showSizeChanger={false} onChange={setPage} style={{marginTop: 24}}/>
 
             <Modal
                 title="说说修改"
@@ -212,7 +186,6 @@ const Comments = () => {
 
                 </Form>
             </Modal>
-        </ConfigProvider>
     </div>
 }
 

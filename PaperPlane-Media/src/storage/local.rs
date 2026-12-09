@@ -45,18 +45,6 @@ impl LocalObjectStorage {
         })
     }
 
-    pub fn publish_file(
-        &self,
-        kind: &str,
-        extension: &str,
-        source: &Path,
-    ) -> Result<StoredObject, StorageError> {
-        validate_segment(kind)?;
-        validate_segment(extension)?;
-        let bytes = fs::read(source)?;
-        self.publish_bytes(kind, extension, &bytes)
-    }
-
     pub fn delete_managed(&self, relative_path: &str) -> Result<(), StorageError> {
         let candidate = self.root.join(relative_path);
         let canonical_root = self.root.canonicalize()?;

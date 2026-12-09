@@ -9,11 +9,11 @@ import {
 } from '@ant-design/icons';
 import type {MusicTrack} from '../../../interface/MusicType';
 import {resolveMusicUrl} from '../../../utils/musicUrl';
-import {formatTime} from '../lib/lyricParser';
 import type {PlayerContentMode, PlayerPlaylist, PlayerPlaylistId} from '../model/playlist';
 import type {AudioController, LyricLine} from '../model/types';
 import ModeToggleButton from './ModeToggleButton';
 import PlayerContent from './PlayerContent';
+import PlaybackProgress from './PlaybackProgress';
 
 interface PlayerPanelProps {
     controller: AudioController;
@@ -44,7 +44,6 @@ const PlayerPanel = ({
 }: PlayerPanelProps) => {
     const track = controller.currentTrack;
     if (!track) return null;
-    const progress = controller.duration > 0 ? controller.currentTime / controller.duration * 100 : 0;
     const toggleMode = (mode: Exclude<PlayerContentMode, null>) => {
         onContentModeChange(contentMode === mode ? null : mode);
     };
@@ -70,19 +69,7 @@ const PlayerPanel = ({
                     <CompressOutlined />
                 </button>
             </div>
-            <div className="musicProgress">
-                <span>{formatTime(controller.currentTime)}</span>
-                <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={progress || 0}
-                    onChange={event => controller.seek(Number(event.target.value))}
-                    aria-label="播放进度"
-                    aria-valuetext={`${formatTime(controller.currentTime)} / ${formatTime(controller.duration)}`}
-                />
-                <span>{formatTime(controller.duration)}</span>
-            </div>
+            <PlaybackProgress key={track.musicKey} currentTime={controller.currentTime} duration={controller.duration} onSeek={controller.seek}/>
             <div className="musicControls">
                 <button type="button" onClick={controller.previous} aria-label="播放上一首" title="上一首"><StepBackwardOutlined /></button>
                 <button

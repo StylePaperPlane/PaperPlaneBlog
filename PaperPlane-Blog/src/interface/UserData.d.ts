@@ -1,5 +1,2 @@
-export default interface UserData {
-    username: string;
-    password: string;
-    turnstileToken: string;
-}
+import type {LoginRequest} from '../features/blog-api/types';
+export default LoginRequest;

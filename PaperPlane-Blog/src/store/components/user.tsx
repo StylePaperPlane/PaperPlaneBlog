@@ -1,9 +1,8 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import http from '../../apis/axios.tsx';
+import {blogRequest} from '../../features/blog-api/request';
 import { Dispatch } from 'react';
 import UserState from "../../interface/UserState";
 import UserData from "../../interface/UserData";
-import deleteToken from "../../apis/deleteToken.tsx";
 import {SocialType} from "../../interface/SocialType";
 import {resolveImageUrl} from "../../utils/imageUrl.ts";
 
@@ -14,7 +13,7 @@ const normalizeBrandName = (value?: string) => {
 };
 
 const initialState: UserState = {
-    token: localStorage.getItem('tokenKey') || null,
+    token: localStorage.getItem('core2AdminToken') || null,
     avatar: '',
     name: 'PaperPlane',
     social: null,
@@ -27,7 +26,7 @@ const userSlice = createSlice({
     reducers: {
         setToken: (state: UserState, action: PayloadAction<{ token: string }>) => {
             state.token = action.payload.token;
-            localStorage.setItem('tokenKey', action.payload.token);
+            localStorage.setItem('core2AdminToken', action.payload.token);
         },
         setUserInfo: (state: UserState,action: PayloadAction<{avatar:string,name:string,blogTitle: string}>) => {
             state.avatar = action.payload.avatar;
@@ -45,11 +44,7 @@ const userReducer = userSlice.reducer;
 
 const fetchToken = (data: UserData) => {
     return async (dispatch: Dispatch<PayloadAction<{ token: string }>>) => {
-        const res = await http({
-            url: '/api/login',
-            method: 'POST',
-            data: data
-        });
+        const res = await blogRequest('login', {body:data});
         const token = res.data.data;
         dispatch(setToken({ token: token}));
         return res.status;
@@ -59,18 +54,15 @@ const fetchToken = (data: UserData) => {
 const fetchUserInfo = () => {
     return async (dispatch: Dispatch<PayloadAction<{avatar:string,name:string,blogTitle:string}>>) => {
         try{
-            const userinfo = await http({
-                url: '/api/public/user',
-                method: "GET"
-            })
+            const userinfo = await blogRequest('getProfile')
             const res = {
                 avatar: resolveImageUrl(userinfo.data.data.userAvatar),
                 name: userinfo.data.data.blogAuthor,
                 blogTitle: userinfo.data.data.blogTitle
             }
             dispatch(setUserInfo(res))
-        }catch (error){
-            deleteToken()
+        }catch {
+            // Keep the current profile while the public read recovers.
         }
     }
 }
@@ -78,10 +70,7 @@ const fetchUserInfo = () => {
 const fetchSocial = () => {
     return async (dispatch: Dispatch<PayloadAction<SocialType>>) => {
         try {
-            const social = await http({
-                url: '/api/public/social',
-                method: "GET"
-            })
+            const social = await blogRequest('getSocial')
             dispatch(setSocial(social.data.data))
         }catch (error){
             console.error('Failed to fetch social');

@@ -5,7 +5,7 @@ use axum::{
 use http::{HeaderValue, header};
 use serde::Serialize;
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct Data<T> {
     pub data: T,
 }

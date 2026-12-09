@@ -1,5 +1,6 @@
 import {useEffect, useState} from "react";
-import {getNotes} from "../../apis/NoteMethods.tsx";
+import {useSelector} from 'react-redux';
+import type {RootState} from '../../store';
 
 type TodayInfo = {
     year: string;
@@ -27,14 +28,10 @@ const getTodayInfo = (): TodayInfo => {
 };
 
 const ElasticUnderlay = () => {
-    const [noteCount, setNoteCount] = useState(0);
+    const noteCount = useSelector((state: RootState) => state.notes.noteCount);
     const [todayInfo, setTodayInfo] = useState<TodayInfo>(getTodayInfo);
 
     useEffect(() => {
-        getNotes()
-            .then(res => setNoteCount(res.data.data?.length || 0))
-            .catch(() => setNoteCount(0));
-
         const intervalId = window.setInterval(() => {
             setTodayInfo(getTodayInfo());
         }, 1000);

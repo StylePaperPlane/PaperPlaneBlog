@@ -1,5 +1,5 @@
 import './index.sass';
-import {Button, Image, Space, Switch, Table, message} from 'antd';
+import {Button, Image, Popconfirm, Space, Switch, Table, message} from 'antd';
 import type {TableProps} from 'antd';
 import {PlusOutlined} from '@ant-design/icons';
 import {useEffect, useMemo, useState} from 'react';
@@ -10,6 +10,9 @@ import MusicEditModal from './components/MusicEditModal';
 import MusicUploadModal from './components/MusicUploadModal';
 import PlaylistEditor from './components/PlaylistEditor';
 import PlaylistRail from './components/PlaylistRail';
+import {mediaClient} from '../../../features/secure-media/api/client';
+import getToken from '../../../apis/getToken';
+import {MusicRiskPanel} from './components/MusicRiskPanel';
 import {useMusicAdmin} from './hooks/useMusicAdmin';
 import {usePlaylistAdmin} from './hooks/usePlaylistAdmin';
 
@@ -17,6 +20,7 @@ const Music = () => {
     const [selectedPlaylistId, setSelectedPlaylistId] = useState<PlayerPlaylistId>('all');
     const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
     const [uploadOpen, setUploadOpen] = useState(false);
+    const [riskOpen, setRiskOpen] = useState(false);
     const [editingTrack, setEditingTrack] = useState<MusicTrack | null>(null);
     const [saving, setSaving] = useState(false);
     const admin = useMusicAdmin();
@@ -67,11 +71,19 @@ const Music = () => {
             title: '启用', dataIndex: 'enabled', width: 72,
             render: (_, track) => <Switch checked={track.enabled} onChange={checked => void admin.setTrackEnabled(track, checked)} aria-label={`${track.title} 启用状态`} />,
         },
-        {title: '操作', width: 68, render: (_, track) => <Button type="link" onClick={() => setEditingTrack(track)}>编辑</Button>},
+        {title: '操作', width: 170, render: (_, track) => <Space><Button type="link" onClick={() => setEditingTrack(track)}>编辑</Button><Popconfirm title="重新加密此曲目？" description="所有旧租约将撤销；旧版本缓存需按运维手册清除。" onConfirm={async () => {
+            const result = await mediaClient.POST('/v2/admin/tracks/{id}/rekey', {params: {path: {id: track.musicKey}}, headers: {Authorization: `Bearer ${getToken() ?? ''}`}});
+            if (!result.data) {message.error('重新加密失败，请稍后重试'); return;}
+            message.success('已生成新密钥和密文，旧租约已撤销'); await admin.refresh();
+        }}><Button danger type="link">重新加密</Button></Popconfirm></Space>},
     ], [admin]);
 
     return (
         <div className="music-admin allin">
+            <div className="music-admin-actions">
+                <Button onClick={() => setRiskOpen(true)}>音乐风控与会话</Button>
+            </div>
+            <MusicRiskPanel open={riskOpen} onClose={() => setRiskOpen(false)} />
             <div className="music-admin-layout">
                 <PlaylistRail
                     playlists={playlistAdmin.playlists}
@@ -112,6 +124,7 @@ const Music = () => {
                                 dataSource={admin.tracks}
                                 loading={admin.loading}
                                 tableLayout="fixed"
+                                scroll={{x: 480}}
                                 pagination={{pageSize: 8, showSizeChanger: false}}
                                 rowSelection={{selectedRowKeys, onChange: setSelectedRowKeys}}
                             />

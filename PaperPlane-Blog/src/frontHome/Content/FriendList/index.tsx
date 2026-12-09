@@ -14,7 +14,12 @@ const FriendList = () => {
 
     const initFriendsList = () => {
         getFriendsList().then((res) => {
-            setFriends(res.data.data)
+            const friends = [...res.data.data];
+            for (let index = friends.length - 1; index > 0; index--) {
+                const randomIndex = Math.floor(Math.random() * (index + 1));
+                [friends[index], friends[randomIndex]] = [friends[randomIndex], friends[index]];
+            }
+            setFriends(friends)
         }).catch(() => {
             message.error("获取失败")
         });
@@ -27,13 +32,13 @@ const FriendList = () => {
             <ul className='link-items'>
                 {Friends.map((item,index) => (
                     <motion.div
-                        key={index}
+                        key={item.friendKey}
                         initial={{ opacity: 0, y: 18 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.45, delay: index * 0.08 ,ease: "easeOut"}}
                         className="article"
                     >
-                        <a key={item.friendKey} href={item.siteUrl} target='_blank' rel="noreferrer">
+                        <a href={item.siteUrl} target='_blank' rel="noreferrer">
                             <li className='link-item'>
                                 <div className="avatar-wrap">
                                     <img

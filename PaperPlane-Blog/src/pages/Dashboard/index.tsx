@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import './index.css';
 import {Outlet, useLocation, useNavigate} from "react-router-dom";
 import deleteToken from "../../apis/deleteToken.tsx";
-import {Button, Space, notification, message, Spin, Tooltip} from "antd";
+import {Button, ConfigProvider, Space, notification, message, Spin, Tooltip} from "antd";
 import {useDispatch, useSelector} from "react-redux";
 import {fetchUserInfo} from "../../store/components/user.tsx";
 import UserState from "../../interface/UserState";
@@ -16,6 +16,7 @@ import '@fontsource/roboto/700.css';
 import {AppDispatch} from "../../store";
 import {
     CustomerServiceOutlined,
+    DashboardOutlined,
     ExpandOutlined,
     FileTextOutlined,
     HomeOutlined,
@@ -28,6 +29,7 @@ import {
     SettingOutlined
 } from "@ant-design/icons";
 import {resolveImageUrl} from "../../utils/imageUrl.ts";
+import {dashboardTheme} from './ui/dashboardTheme';
 
 interface FullscreenElement extends HTMLDivElement {
     mozRequestFullScreen?: () => Promise<void> | void;
@@ -103,6 +105,7 @@ const Dashboard = () => {
     };
 
     const sidebar = [
+        {name: '概览', icon: <DashboardOutlined />, to: '/dashboard/analytics'},
         {name: '笔记', icon: <FileTextOutlined />, to: '/dashboard/notes'},
         {name: '说说', icon: <MessageOutlined />, to: '/dashboard/comments'},
         {name: '图库', icon: <PictureOutlined />, to: '/dashboard/albums'},
@@ -136,6 +139,7 @@ const Dashboard = () => {
     const usesFlatSurface = location.pathname.startsWith('/dashboard/music');
 
     return (
+        <ConfigProvider theme={dashboardTheme}>
         <div className={`dashboard-shell ${isShellClosed ? 'is-collapsed' : ''}`}>
             {!loading ? (
                 <div className="loading-overlay">
@@ -160,11 +164,12 @@ const Dashboard = () => {
                                 <button
                                     className={`dashboard-nav-item ${location.pathname.startsWith(item.to) ? 'is-active' : ''}`}
                                     type="button"
+                                    aria-label={item.name}
                                     onClick={() => navigate(item.to)}
                                     key={item.to}
                                     title={isShellClosed ? item.name : undefined}
                                 >
-                                    <span className="dashboard-nav-icon">{item.icon}</span>
+                                    <span className="dashboard-nav-icon" aria-hidden="true">{item.icon}</span>
                                     <span className="dashboard-nav-text">{item.name}</span>
                                 </button>
                             ))}
@@ -241,6 +246,7 @@ const Dashboard = () => {
                 </div>
             )}
         </div>
+        </ConfigProvider>
     );
 };
 

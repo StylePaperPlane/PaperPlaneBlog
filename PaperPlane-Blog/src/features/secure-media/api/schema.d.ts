@@ -4,39 +4,23 @@
  */
 
 export interface paths {
-    "/health": {
+    "/v2/admin/playlists": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["health"];
+        get: operations["admin_playlists"];
         put?: never;
-        post?: never;
+        post: operations["create_playlist"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getPublicCatalog"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/playback/sessions": {
+    "/v2/admin/playlists/{playlist_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -45,14 +29,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["createPlaybackSession"];
-        delete?: never;
+        post?: never;
+        delete: operations["delete_playlist"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["rename_playlist"];
         trace?: never;
     };
-    "/v1/playback/tracks/{assetId}/key": {
+    "/v2/admin/playlists/{playlist_id}/tracks": {
         parameters: {
             query?: never;
             header?: never;
@@ -60,31 +44,31 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        post: operations["issueTrackKey"];
+        put: operations["replace_playlist_tracks"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/tracks": {
+    "/v2/admin/risk": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["listAdminTracks"];
+        get: operations["risk_snapshot"];
         put?: never;
-        post: operations["uploadTrack"];
-        delete: operations["deleteTracks"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/tracks/{id}": {
+    "/v2/admin/risk/devices/{device}": {
         parameters: {
             query?: never;
             header?: never;
@@ -97,26 +81,42 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["patchTrack"];
+        patch: operations["set_device_block"];
         trace?: never;
     };
-    "/v1/admin/playlists": {
+    "/v2/admin/risk/sessions/{id}/revoke": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["listAdminPlaylists"];
+        get?: never;
         put?: never;
-        post: operations["createPlaylist"];
+        post: operations["revoke_session"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/playlists/{id}": {
+    "/v2/admin/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_tracks"];
+        put?: never;
+        post: operations["upload_track"];
+        delete: operations["delete_tracks"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/admin/tracks/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -126,13 +126,13 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["deletePlaylist"];
+        delete?: never;
         options?: never;
         head?: never;
-        patch: operations["renamePlaylist"];
+        patch: operations["patch_track"];
         trace?: never;
     };
-    "/v1/admin/playlists/{id}/tracks": {
+    "/v2/admin/tracks/{id}/rekey": {
         parameters: {
             query?: never;
             header?: never;
@@ -140,7 +140,23 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["replacePlaylistTracks"];
+        put?: never;
+        post: operations["rekey_track"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_catalog"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -148,16 +164,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/assets/{sha256}.ppm": {
+    "/v2/playback/challenges/verify": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getEncryptedAsset"];
+        get?: never;
+        put?: never;
+        post: operations["verify_challenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/playback/leases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_lease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/playback/leases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         post?: never;
+        delete: operations["release_lease"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/playback/leases/{id}/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["segment_keys"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/playback/leases/{id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["renew_lease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/playback/leases/{id}/seek": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["seek_lease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/playback/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_session"];
         delete?: never;
         options?: never;
         head?: never;
@@ -168,151 +280,380 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        CreatePlaybackSession: {
-            fingerprintSha256: string;
-            fingerprintVersion: number;
-            devicePublicKey: {
-                /** @constant */
-                kty: "RSA";
-                /** @constant */
-                alg: "RSA-OAEP-256";
-                n: string;
-                e: string;
-            };
-        };
-        PublicTrack: {
-            /** Format: int64 */
-            musicKey: number;
-            /** Format: uuid */
-            assetId: string;
-            title: string;
-            artist: string;
-            audioFormat: components["schemas"]["AudioFormat"];
-            coverUrl?: string | null;
-            lyricUrl?: string | null;
-            /** Format: int64 */
-            plaintextSize: number;
-            chunkSize: number;
-            chunkCount: number;
-            cipherUrl: string;
-        };
-        PublicPlaylist: {
-            /** Format: int64 */
-            playlistId: number;
-            name: string;
-            trackIds: number[];
-        };
-        PublicCatalog: {
-            tracks: components["schemas"]["PublicTrack"][];
-            playlists: components["schemas"]["PublicPlaylist"][];
-        };
-        PublicCatalogResponse: {
-            data: components["schemas"]["PublicCatalog"];
-        };
-        PlaybackSession: {
-            /** Format: date-time */
+        AdminPlaybackSession: {
+            createdAt: string;
+            device: string;
             expiresAt: string;
-        };
-        PlaybackSessionResponse: {
-            data: components["schemas"]["PlaybackSession"];
-        };
-        IssuedKey: {
+            revoked: boolean;
             /** Format: uuid */
-            assetId: string;
-            wrappedKey: string;
-            /** @constant */
-            algorithm: "RSA-OAEP-256";
-            /** Format: date-time */
-            expiresAt: string;
-            /** Format: int64 */
-            plaintextSize: number;
-            chunkSize: number;
-            chunkCount: number;
-            noncePrefix: string;
-            cipherSha256: string;
-            audioFormat: components["schemas"]["AudioFormat"];
+            sessionId: string;
         };
-        IssuedKeyResponse: {
-            data: components["schemas"]["IssuedKey"];
-        };
-        AdminTrack: {
-            /** Format: int64 */
-            musicKey: number;
-            /** Format: uuid */
-            assetId: string;
-            title: string;
-            artist: string;
-            audioFormat: components["schemas"]["AudioFormat"];
-            coverPath?: string | null;
-            lyricPath?: string | null;
-            sortOrder: number;
-            enabled: boolean;
+        AdminPlaylist: {
             /** Format: date-time */
             createdAt: string;
+            name: string;
+            /** Format: int64 */
+            playlistId: number;
+            trackIds: number[];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminTrack: {
+            artist: string;
+            /** Format: uuid */
+            assetId: string;
+            audioFormat: components["schemas"]["AudioFormat"];
+            coverPath?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            enabled: boolean;
+            lyricPath?: string | null;
+            /** Format: int64 */
+            musicKey: number;
+            /** Format: int32 */
+            sortOrder: number;
+            title: string;
             /** Format: date-time */
             updatedAt: string;
         };
         /** @enum {string} */
         AudioFormat: "mp3" | "flac";
-        AdminTrackList: {
-            data: components["schemas"]["AdminTrack"][];
+        CreateLease: {
+            /** Format: uuid */
+            assetId: string;
         };
-        AdminTrackResponse: {
-            data: components["schemas"]["AdminTrack"];
+        CreateSession: {
+            devicePublicKey: components["schemas"]["DeviceJwk"];
+            fingerprintSha256: string;
+            /** Format: int32 */
+            fingerprintVersion: number;
         };
-        AdminPlaylist: {
+        Data_AdminPlaylist: {
+            data: {
+                /** Format: date-time */
+                createdAt: string;
+                name: string;
+                /** Format: int64 */
+                playlistId: number;
+                trackIds: number[];
+                /** Format: date-time */
+                updatedAt: string;
+            };
+        };
+        Data_AdminTrack: {
+            data: {
+                artist: string;
+                /** Format: uuid */
+                assetId: string;
+                audioFormat: components["schemas"]["AudioFormat"];
+                coverPath?: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                enabled: boolean;
+                lyricPath?: string | null;
+                /** Format: int64 */
+                musicKey: number;
+                /** Format: int32 */
+                sortOrder: number;
+                title: string;
+                /** Format: date-time */
+                updatedAt: string;
+            };
+        };
+        Data_PlaybackLease: {
+            data: {
+                /** Format: int64 */
+                anchorMs: number;
+                /** Format: uuid */
+                assetId: string;
+                /** Format: uuid */
+                assetVersion: string;
+                /** Format: int64 */
+                expiresAt: number;
+                /** Format: uuid */
+                leaseId: string;
+                manifest: components["schemas"]["MediaManifest"];
+                /** Format: int64 */
+                serverTime: number;
+            };
+        };
+        Data_PublicCatalog: {
+            data: {
+                playlists: components["schemas"]["PublicPlaylist"][];
+                tracks: components["schemas"]["PublicTrack"][];
+            };
+        };
+        Data_RiskDecision: {
+            data: {
+                action: components["schemas"]["RiskAction"];
+                /** Format: uuid */
+                challengeId?: string | null;
+                reason: string;
+                /** Format: int64 */
+                retryAt?: number | null;
+            };
+        };
+        Data_RiskSnapshot: {
+            data: {
+                devices: components["schemas"]["DeviceRestriction"][];
+                events: components["schemas"]["RiskEvent"][];
+                sessions: components["schemas"]["AdminPlaybackSession"][];
+            };
+        };
+        Data_SegmentKeyGrant: {
+            data: {
+                /** Format: uuid */
+                assetVersion: string;
+                /** Format: int64 */
+                expiresAt: number;
+                keys: components["schemas"]["WrappedSegmentKey"][];
+                /** Format: uuid */
+                leaseId: string;
+                /** Format: int64 */
+                serverTime: number;
+            };
+        };
+        Data_SessionCreated: {
+            data: {
+                decision: components["schemas"]["RiskDecision"];
+                /** Format: int64 */
+                expiresAt: number;
+                /** Format: uuid */
+                sessionId: string;
+            };
+        };
+        Data_Value: {
+            data: unknown;
+        };
+        Data_Vec_AdminPlaylist: {
+            data: {
+                /** Format: date-time */
+                createdAt: string;
+                name: string;
+                /** Format: int64 */
+                playlistId: number;
+                trackIds: number[];
+                /** Format: date-time */
+                updatedAt: string;
+            }[];
+        };
+        Data_Vec_AdminTrack: {
+            data: {
+                artist: string;
+                /** Format: uuid */
+                assetId: string;
+                audioFormat: components["schemas"]["AudioFormat"];
+                coverPath?: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                enabled: boolean;
+                lyricPath?: string | null;
+                /** Format: int64 */
+                musicKey: number;
+                /** Format: int32 */
+                sortOrder: number;
+                title: string;
+                /** Format: date-time */
+                updatedAt: string;
+            }[];
+        };
+        DeleteTracks: {
+            ids: number[];
+        };
+        DeviceBlock: {
+            blocked: boolean;
+        };
+        DeviceJwk: {
+            alg: string;
+            e: string;
+            kty: string;
+            n: string;
+        };
+        DeviceRestriction: {
+            /** Format: double */
+            audioTokens: number;
+            blocked: boolean;
+            cooldownUntil: string;
+            device: string;
+            reason: string;
+        };
+        MediaManifest: {
+            /** Format: uuid */
+            assetId: string;
+            /** Format: uuid */
+            assetVersion: string;
+            audioFormat: components["schemas"]["AudioFormat"];
+            container: string;
             /** Format: int64 */
-            playlistId: number;
-            name: string;
-            trackIds: number[];
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
+            durationMs: number;
+            initPath: string;
+            initSha256: string;
+            /** Format: int64 */
+            initSize: number;
+            /** Format: int64 */
+            paddingSamples: number;
+            /** Format: int64 */
+            plaintextSize: number;
+            /** Format: int64 */
+            primingSamples: number;
+            protocol: string;
+            /** Format: int64 */
+            sampleCount: number;
+            /** Format: int32 */
+            sampleRate: number;
+            segments: components["schemas"]["MediaSegment"][];
         };
-        AdminPlaylistList: {
-            data: components["schemas"]["AdminPlaylist"][];
+        MediaSegment: {
+            /** Format: int64 */
+            byteLength: number;
+            /** Format: int64 */
+            byteOffset: number;
+            cipherPath: string;
+            /** Format: double */
+            decodeStartMs: number;
+            /** Format: int64 */
+            endMs: number;
+            /** Format: int32 */
+            index: number;
+            nonce: string;
+            sha256: string;
+            /** Format: int64 */
+            startMs: number;
         };
-        AdminPlaylistResponse: {
-            data: components["schemas"]["AdminPlaylist"];
+        PlaybackLease: {
+            /** Format: int64 */
+            anchorMs: number;
+            /** Format: uuid */
+            assetId: string;
+            /** Format: uuid */
+            assetVersion: string;
+            /** Format: int64 */
+            expiresAt: number;
+            /** Format: uuid */
+            leaseId: string;
+            manifest: components["schemas"]["MediaManifest"];
+            /** Format: int64 */
+            serverTime: number;
         };
         PlaylistNameRequest: {
             name: string;
         };
+        Problem: {
+            decision?: null | components["schemas"]["RiskDecision"];
+            detail: string;
+            reason: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+            type: string;
+        };
+        PublicCatalog: {
+            playlists: components["schemas"]["PublicPlaylist"][];
+            tracks: components["schemas"]["PublicTrack"][];
+        };
+        PublicPlaylist: {
+            name: string;
+            /** Format: int64 */
+            playlistId: number;
+            trackIds: number[];
+        };
+        PublicTrack: {
+            artist: string;
+            /** Format: uuid */
+            assetId: string;
+            audioFormat: components["schemas"]["AudioFormat"];
+            coverUrl?: string | null;
+            lyricUrl?: string | null;
+            manifestSha256: string;
+            manifestUrl: string;
+            /** Format: int64 */
+            musicKey: number;
+            title: string;
+        };
         ReplacePlaylistTracksRequest: {
             trackIds: number[];
         };
-        DeletePlaylistResult: {
-            deleted: boolean;
+        /** @enum {string} */
+        RiskAction: "allow" | "challenge_required" | "cooldown" | "blocked";
+        RiskDecision: {
+            action: components["schemas"]["RiskAction"];
+            /** Format: uuid */
+            challengeId?: string | null;
+            reason: string;
+            /** Format: int64 */
+            retryAt?: number | null;
         };
-        DeletePlaylistResponse: {
-            data: components["schemas"]["DeletePlaylistResult"];
+        RiskEvent: {
+            action: string;
+            createdAt: string;
+            device: string;
+            /** Format: int64 */
+            eventId: number;
+            reason: string;
+            /** Format: uuid */
+            sessionId?: string | null;
+        };
+        RiskSnapshot: {
+            devices: components["schemas"]["DeviceRestriction"][];
+            events: components["schemas"]["RiskEvent"][];
+            sessions: components["schemas"]["AdminPlaybackSession"][];
+        };
+        SeekLease: {
+            /** Format: int32 */
+            index: number;
+        };
+        SegmentKeyGrant: {
+            /** Format: uuid */
+            assetVersion: string;
+            /** Format: int64 */
+            expiresAt: number;
+            keys: components["schemas"]["WrappedSegmentKey"][];
+            /** Format: uuid */
+            leaseId: string;
+            /** Format: int64 */
+            serverTime: number;
+        };
+        SegmentKeys: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            start: number;
+        };
+        SessionCreated: {
+            decision: components["schemas"]["RiskDecision"];
+            /** Format: int64 */
+            expiresAt: number;
+            /** Format: uuid */
+            sessionId: string;
         };
         TrackPatch: {
-            title?: string;
-            artist?: string;
-            sortOrder?: number;
-            enabled?: boolean;
+            artist?: string | null;
+            enabled?: boolean | null;
+            /** Format: int32 */
+            sortOrder?: number | null;
+            title?: string | null;
         };
-        Problem: {
-            /** Format: uri */
-            type: string;
+        UploadTrack: {
+            /** Format: binary */
+            archive: string;
+            artist: string;
+            enabled?: boolean | null;
+            /** Format: int32 */
+            sortOrder?: number | null;
             title: string;
-            status: number;
-            detail: string;
+        };
+        VerifyChallenge: {
+            /** Format: uuid */
+            challengeId: string;
+            token: string;
+        };
+        WrappedSegmentKey: {
+            /** Format: int32 */
+            index: number;
+            wrappedKey: string;
         };
     };
-    responses: {
-        /** @description Rate limit exceeded */
-        TooManyRequests: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/problem+json": components["schemas"]["Problem"];
-            };
-        };
-    };
+    responses: never;
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -320,7 +661,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    health: {
+    admin_playlists: {
         parameters: {
             query?: never;
             header?: never;
@@ -329,36 +670,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Healthy */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    getPublicCatalog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Enabled tracks and non-empty playlists */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicCatalogResponse"];
+                    "application/json": components["schemas"]["Data_Vec_AdminPlaylist"];
                 };
             };
         };
     };
-    createPlaybackSession: {
+    create_playlist: {
         parameters: {
             query?: never;
             header?: never;
@@ -367,107 +689,320 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreatePlaybackSession"];
+                "application/json": components["schemas"]["PlaylistNameRequest"];
             };
         };
         responses: {
-            /** @description Session created */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlaybackSessionResponse"];
-                };
-            };
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    issueTrackKey: {
-        parameters: {
-            query?: never;
-            header: {
-                "X-Media-Fingerprint": string;
-            };
-            path: {
-                assetId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Wrapped content key */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IssuedKeyResponse"];
-                };
-            };
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    listAdminTracks: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description All tracks */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminTrackList"];
-                };
-            };
-        };
-    };
-    uploadTrack: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    /** Format: binary */
-                    archive: string;
-                    title: string;
-                    artist: string;
-                    sortOrder?: number;
-                    enabled?: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description Track published */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminTrackResponse"];
+                    "application/json": components["schemas"]["Data_AdminPlaylist"];
                 };
             };
-            /** @description Archive too large */
-            413: {
+        };
+    };
+    delete_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playlist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Data_Value"];
+                };
             };
-            429: components["responses"]["TooManyRequests"];
         };
     };
-    deleteTracks: {
+    rename_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playlist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaylistNameRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_AdminPlaylist"];
+                };
+            };
+        };
+    };
+    replace_playlist_tracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playlist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplacePlaylistTracksRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_AdminPlaylist"];
+                };
+            };
+        };
+    };
+    risk_snapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_RiskSnapshot"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    set_device_block: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceBlock"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_Value"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revoke_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_Value"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_tracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_Vec_AdminTrack"];
+                };
+            };
+        };
+    };
+    upload_track: {
         parameters: {
             query?: never;
             header?: never;
@@ -476,22 +1011,44 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    ids: number[];
-                };
+                "multipart/form-data": components["schemas"]["UploadTrack"];
             };
         };
         responses: {
-            /** @description Tracks deleted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_AdminTrack"];
+                };
+            };
+        };
+    };
+    delete_tracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteTracks"];
+            };
+        };
+        responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Data_Value"];
+                };
             };
         };
     };
-    patchTrack: {
+    patch_track: {
         parameters: {
             query?: never;
             header?: never;
@@ -506,18 +1063,38 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Track updated */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminTrackResponse"];
+                    "application/json": components["schemas"]["Data_AdminTrack"];
                 };
             };
         };
     };
-    listAdminPlaylists: {
+    rekey_track: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_AdminTrack"];
+                };
+            };
+        };
+    };
+    public_catalog: {
         parameters: {
             query?: never;
             header?: never;
@@ -526,18 +1103,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description All playlists */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminPlaylistList"];
+                    "application/json": components["schemas"]["Data_PublicCatalog"];
                 };
             };
         };
     };
-    createPlaylist: {
+    verify_challenge: {
         parameters: {
             query?: never;
             header?: never;
@@ -546,156 +1122,491 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlaylistNameRequest"];
+                "application/json": components["schemas"]["VerifyChallenge"];
             };
         };
         responses: {
-            /** @description Playlist created */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminPlaylistResponse"];
+                    "application/json": components["schemas"]["Data_RiskDecision"];
                 };
             };
-            /** @description Playlist name already exists */
-            409: {
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
         };
     };
-    deletePlaylist: {
+    create_lease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLease"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_PlaybackLease"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    release_lease: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: number;
+                id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Playlist deleted */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DeletePlaylistResponse"];
+                    "application/json": components["schemas"]["Data_PlaybackLease"];
                 };
             };
-            /** @description Playlist not found */
-            404: {
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
         };
     };
-    renamePlaylist: {
+    segment_keys: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: number;
+                id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlaylistNameRequest"];
+                "application/json": components["schemas"]["SegmentKeys"];
             };
         };
         responses: {
-            /** @description Playlist renamed */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminPlaylistResponse"];
+                    "application/json": components["schemas"]["Data_SegmentKeyGrant"];
                 };
             };
-            /** @description Playlist not found */
-            404: {
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
         };
     };
-    replacePlaylistTracks: {
+    renew_lease: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReplacePlaylistTracksRequest"];
-            };
-        };
-        responses: {
-            /** @description Playlist membership replaced */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminPlaylistResponse"];
-                };
-            };
-            /** @description Playlist not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unknown track id */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    getEncryptedAsset: {
-        parameters: {
-            query?: never;
-            header?: {
-                Range?: string;
-            };
-            path: {
-                sha256: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Full PPM1 object */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Data_PlaybackLease"];
+                };
             };
-            /** @description PPM1 byte range */
-            206: {
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    seek_lease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeekLease"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_PlaybackLease"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSession"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Data_SessionCreated"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
         };
     };

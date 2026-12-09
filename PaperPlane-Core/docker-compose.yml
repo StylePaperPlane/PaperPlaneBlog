@@ -55,9 +55,11 @@ services:
       dockerfile: Dockerfile
     image: paperplane_media:local
     ports:
-      - "8090:8090"
+      - "127.0.0.1:8090:8090"
     environment:
       MEDIA_ENV: development
+      MEDIA_TURNSTILE_SECRET: ${MEDIA_TURNSTILE_SECRET:-}
+      MEDIA_TURNSTILE_HOSTNAME: ${MEDIA_TURNSTILE_HOSTNAME:-localhost}
       MEDIA_BIND: 0.0.0.0:8090
       DATABASE_URL: postgres://paperplane:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in a private .env file}@paperplane_db:5432/paperplane
       MIGRATION_DATABASE_URL: postgres://paperplane:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in a private .env file}@paperplane_db:5432/paperplane

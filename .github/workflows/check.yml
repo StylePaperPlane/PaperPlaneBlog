@@ -1,0 +1,50 @@
+name: Repository checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: isolated-test-only
+          POSTGRES_DB: media_check
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:isolated-test-only@127.0.0.1:5432/media_check
+      CORE2_TEST_DATABASE_URL: postgres://postgres:isolated-test-only@127.0.0.1:5432/core2_check
+      CORE2_TEST_INIT_SCHEMA: '1'
+      CORE2_TEST_REDIS_URL: redis://:core2-isolated-redis-password-32bytes@127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: PaperPlane-Blog/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: PaperPlane-Core2/go.mod
+          cache-dependency-path: PaperPlane-Core2/go.sum
+      - run: PGPASSWORD=isolated-test-only psql -h 127.0.0.1 -U postgres -d media_check -c 'CREATE DATABASE core2_check'
+      - run: rustup toolchain install 1.96.1 --profile minimal --component rustfmt,clippy
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg pulseaudio
+      - run: docker run -d --name core2-check-redis -p 127.0.0.1:6379:6379 redis:8.8.0-alpine redis-server --requirepass core2-isolated-redis-password-32bytes --appendonly yes --appendfsync always --aof-load-truncated no --maxmemory-policy noeviction
+      - run: node scripts/check.mjs
+      - run: node scripts/render-core2-topology.mjs
+      - run: node scripts/check-reader-edge.mjs
+      - run: node scripts/check-core2-matrix.mjs
+        timeout-minutes: 25
+      - if: always()
+        run: docker rm -f -v core2-check-redis || true

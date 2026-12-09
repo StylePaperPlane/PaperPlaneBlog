@@ -1,26 +1,20 @@
 import './index.css'
 
 interface SwitchProps {
-    handleModeSwitch: () => void,
+    handleModeSwitch: (control: HTMLElement) => void,
     isDarkMode: boolean
+    disabled: boolean
 }
 
-const Switch = ({ handleModeSwitch, isDarkMode }: SwitchProps) => {
-    const handleClick = () => {
-        const nextIsDarkMode = !isDarkMode;
-        handleModeSwitch();
-        window.dispatchEvent(new CustomEvent('theme-mode-change', {
-            detail: { isDarkMode: nextIsDarkMode }
-        }));
-    };
-
+const Switch = ({ handleModeSwitch, isDarkMode, disabled }: SwitchProps) => {
     return (
         <button
             type="button"
             className={`themeToggle ${isDarkMode ? 'isDark' : ''}`}
-            onClick={handleClick}
+            onClick={event => handleModeSwitch(event.currentTarget)}
             aria-label={isDarkMode ? '切换浅色模式' : '切换深色模式'}
             aria-pressed={isDarkMode}
+            disabled={disabled}
         >
             <span className="themeToggle__track">
                 <span className="themeToggle__sun" />

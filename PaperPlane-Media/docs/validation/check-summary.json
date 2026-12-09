@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-18",
+  "frontend": {
+    "types": true,
+    "lint": true,
+    "tests": 70,
+    "build": true
+  },
+  "rust": {
+    "format": true,
+    "clippy": true,
+    "tests": 26
+  },
+  "java": {
+    "mavenVerify": true,
+    "tests": 12
+  },
+  "browser": {
+    "tests": 24,
+    "projects": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ]
+  },
+  "unifiedCheck": {
+    "command": "node scripts/check.mjs --docker --offline",
+    "passed": true,
+    "image": "sha256:22cfbef3fc4862427743c985b7f47f4528f6c546471725583e9f422a494a85fd",
+    "note": "Final verification-attempt counting change additionally passed the full Rust suite."
+  },
+  "productionChanged": false
+}

@@ -1,2 +1,7 @@
+* text=auto
+*.sh text eol=lf
+PaperPlane-Core/mvnw text eol=lf
+*.cmd text eol=crlf
+*.conf text eol=lf
 PaperPlane-Media/migrations/*.sql text eol=lf
 PaperPlane-Media/migrations/0001_media_schema.sql whitespace=-blank-at-eof

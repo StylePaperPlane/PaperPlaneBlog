@@ -3,11 +3,11 @@ import {describe, expect, it} from 'vitest';
 import SiteSocialLinks from './SiteSocialLinks';
 
 const emptySocial = {
-    socialGithub: null,
-    socialEmail: null,
-    socialBilibili: null,
-    socialQQ: null,
-    socialNeteaseCloud: null,
+    socialGithub: '',
+    socialEmail: '',
+    socialBilibili: '',
+    socialQQ: '',
+    socialNeteaseCloud: '',
 };
 
 describe('SiteSocialLinks', () => {

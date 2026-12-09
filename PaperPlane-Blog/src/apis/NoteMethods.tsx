@@ -1,136 +1,38 @@
-import http from "./axios.tsx";
-import React from "react";
+import {blogRequest} from '../features/blog-api/request';
+import type React from 'react';
+import dayjs from 'dayjs';
+import type {CreateNoteRequest, PatchNoteRequest, SearchNotesRequest, NoteStatus} from '../features/blog-api/types';
 
-type NoteStatus = 'public' | 'private' | 'draft' | string;
-
-interface status{
-    isTop: number
-    status: NoteStatus
-    publishTime?: string
+type NoteInput = Omit<CreateNoteRequest, 'noteCategory'> & {noteCategory: number | string};
+export type SearchInput = Omit<SearchNotesRequest, 'top'> & {top?: -1 | 0 | 1; time?: unknown};
+function searchBody(input: SearchInput) {
+    const {time, ...filters} = input;
+    return {
+        ...filters,
+        ...(Array.isArray(time) && time.length === 2 ? {
+            startTime: dayjs(time[0]).format('YYYY-MM-DD HH:mm:ss'),
+            endTime: dayjs(time[1]).format('YYYY-MM-DD HH:mm:ss'),
+        } : {}),
+    };
 }
-
-interface updateNote{
-    noteTitle: string;
-    noteContent: string;
-    cover: string;
-    description: string;
-    noteCategory: number | string;
-    noteTags: string;
-    isTop: number;
-    status: NoteStatus;
-    publishTime: string;
-    updateTime: string;
+type PageQuery = Pick<SearchNotesRequest, 'page' | 'pageSize'>;
+function getNotes(query: PageQuery = {}, signal?: AbortSignal) {return blogRequest('listNotes',{query,signal});}
+function getAdminNotes(query: PageQuery = {}, signal?: AbortSignal) {return blogRequest('adminListNotes',{query,signal});}
+function getNoteById(id: string) {return blogRequest('findNote', {path:{id:Number(id)}});}
+function getAdminNoteById(id: string) {return blogRequest('adminFindNote', {path:{id:Number(id)}});}
+function delNote(id: number) {return blogRequest('deleteNotes', {body:[id]});}
+function delAllNotes(ids: React.Key[]) {return blogRequest('deleteNotes', {body:ids.map(Number)});}
+function updateNoteStatus(body: {isTop: 0 | 1; status: NoteStatus; publishTime?: string}, id: string) {
+    return blogRequest('patchNote', {path:{id:Number(id)},body});
 }
-
-interface newNote{
-    noteTitle: string;
-    noteContent: string;
-    cover: string;
-    description: string;
-    noteCategory: number | string;
-    noteTags: string;
-    isTop: number;
-    status: NoteStatus;
-    createTime: string;
-    publishTime: string;
-    updateTime: string;
+function updateNote(id: string, data: NoteInput) {
+    return blogRequest('patchNote', {path:{id:Number(id)}, body:{...data, noteCategory:Number(data.noteCategory)} satisfies PatchNoteRequest});
 }
-
-interface searchNote {
-    title?: string;
-    top?: number;
-    categories?: string;
-    tagsLab?: number[];
-    time?: unknown;
-    status?: NoteStatus;
+function createNote(data: NoteInput) {
+    return blogRequest('createNote', {body:{...data, noteCategory:Number(data.noteCategory)} satisfies CreateNoteRequest});
 }
-
-function getNotes(){
-    return http({
-        url: '/api/public/notes',
-        method: 'GET'
-    })
-}
-
-function delNote(key: number){
-    return http({
-        url: '/api/protected/notes',
-        method: 'DELETE',
-        data: [key]
-    })
-}
-
-function delAllNotes(selectedRowKeys: React.Key[]){
-    return http({
-        url: '/api/protected/notes',
-        method: 'DELETE',
-        data: selectedRowKeys
-    })
-}
-
-function updateNoteStatus(data: status,isEdit:string){
-    return http({
-        url: `/api/protected/notes/${isEdit}`,
-        method: 'POST',
-        data: data
-    })
-}
-
-function getNoteById(id: string){
-    return http({
-        url: `/api/public/notes/${id}`,
-        method: 'GET'
-    })
-}
-
-function updateNote(id:string,update: updateNote){
-    return http({
-        url: `/api/protected/notes/${id}`,
-        method: 'POST',
-        data: update
-    })
-}
-
-function createNote(data: newNote){
-    return http({
-        url: '/api/protected/notes',
-        method: 'POST',
-        data: data
-    })
-}
-
-function searchNotes(data: searchNote){
-    return http({
-        url: '/api/public/notes/search',
-        method: 'POST',
-        data: data
-    })
-}
-
-interface page{
-    page: number
-    pageSize: number
-}
-function getNotePage(data?:page){
-    return http({
-        url: '/api/public/notes/page',
-        method: 'GET',
-        params: data
-    })
-}
-
-function getTopNotes(){
-    return http({
-        url: '/api/public/topnotes',
-        method: 'GET',
-    })
-}
-
-function getAllNotes(){
-    return http({
-        url: '/api/public/notes',
-        method: 'GET',
-    })
-}
-
-export {getNotes,delNote,delAllNotes,updateNoteStatus,getNoteById,updateNote,createNote,searchNotes,getNotePage,getTopNotes,getAllNotes}
+function searchNotes(data: SearchInput, signal?: AbortSignal) {return blogRequest('searchNotes', {body:searchBody(data),signal});}
+function searchAdminNotes(data: SearchInput, signal?: AbortSignal) {return blogRequest('adminSearchNotes', {body:searchBody(data),signal});}
+function getNotePage(query: PageQuery = {}, signal?: AbortSignal) {return blogRequest('pageNotes', {query,signal});}
+function getTopNotes(query: PageQuery = {}, signal?: AbortSignal) {return blogRequest('listTopNotes', {query,signal});}
+export {getNotes, getAdminNotes, getNoteById, getAdminNoteById, delNote, delAllNotes, updateNoteStatus, updateNote, createNote, searchNotes, searchAdminNotes, getNotePage, getTopNotes};

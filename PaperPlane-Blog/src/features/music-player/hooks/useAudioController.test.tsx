@@ -4,6 +4,8 @@ import type {MusicTrack} from '../../../interface/MusicType';
 import {AudioSourceError} from '../model/types';
 import {useAudioController} from './useAudioController';
 
+vi.mock('../../secure-media/playback/preparePlayback', () => ({prepareTrackPlayback: vi.fn(async (track: MusicTrack) => ({url: '/__media/' + track.musicKey, release: vi.fn()}))}));
+
 class MockAudio extends EventTarget {
     static instances: MockAudio[] = [];
     preload = '';
@@ -33,8 +35,8 @@ class MockAudio extends EventTarget {
 }
 
 const tracks: MusicTrack[] = [
-    {musicKey: 1, title: '第一首', audioFormat: 'mp3', audioUrl: '/music/one.mp3', coverUrl: '', lyricUrl: '', sortOrder: 1, enabled: true},
-    {musicKey: 2, title: '第二首', audioFormat: 'flac', audioUrl: '/music/two.flac', coverUrl: '', lyricUrl: '', sortOrder: 2, enabled: true}
+    {musicKey: 1, title: '第一首', audioFormat: 'mp3', coverUrl: '', lyricUrl: '', sortOrder: 1, enabled: true},
+    {musicKey: 2, title: '第二首', audioFormat: 'flac', coverUrl: '', lyricUrl: '', sortOrder: 2, enabled: true}
 ];
 
 describe('useAudioController', () => {

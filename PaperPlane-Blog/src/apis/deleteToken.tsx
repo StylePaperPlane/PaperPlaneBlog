@@ -1,5 +1,5 @@
 const deleteToken = () => {
-    return localStorage.removeItem("tokenKey")
+    return localStorage.removeItem("core2AdminToken")
 }
 
 export default deleteToken;

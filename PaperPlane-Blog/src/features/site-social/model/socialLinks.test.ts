@@ -6,9 +6,9 @@ describe('getVisibleSocialLinks', () => {
         expect(getVisibleSocialLinks({
             socialGithub: ' ',
             socialEmail: '',
-            socialBilibili: null,
-            socialQQ: null,
-            socialNeteaseCloud: null,
+            socialBilibili: '',
+            socialQQ: '',
+            socialNeteaseCloud: '',
         })).toEqual([]);
     });
 
@@ -35,10 +35,10 @@ describe('getVisibleSocialLinks', () => {
     it('does not expose unsafe URL schemes', () => {
         const links = getVisibleSocialLinks({
             socialGithub: 'javascript:alert(1)',
-            socialEmail: null,
-            socialBilibili: null,
-            socialQQ: null,
-            socialNeteaseCloud: null,
+            socialEmail: '',
+            socialBilibili: '',
+            socialQQ: '',
+            socialNeteaseCloud: '',
         });
 
         expect(links).toEqual([]);

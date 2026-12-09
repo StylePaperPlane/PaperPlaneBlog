@@ -6,12 +6,14 @@ import './App.sass';
 import BottomMenu from "./components/BottomMenu";
 import ElasticUnderlay from "./components/ElasticUnderlay";
 import MusicPlayer from "./features/music-player";
+import {useThemeMode} from './features/theme-transition/useThemeMode';
+import {recordSiteVisit} from './features/analytics/record';
 
 const MAX_BOTTOM_OVERSCROLL = 96;
 const BOTTOM_RELEASE_MS = 520;
 
 function App() {
-    const [isDark, setDark] = useState(false);
+    const {isDark, locked: themeLocked, toggle: changeTheme} = useThemeMode();
     const [scrollHeight, setScrollHeight] = useState(0);
     const [bottomOverscroll, setBottomOverscroll] = useState(0);
     const [isBottomReleasing, setBottomReleasing] = useState(false);
@@ -20,6 +22,12 @@ function App() {
     const bottomReleaseEndTimerRef = useRef<number>();
     const touchYRef = useRef<number | null>(null);
     const location = useLocation();
+    const lastCountedLocation = useRef<string>();
+    useEffect(() => {
+        if (lastCountedLocation.current === location.pathname) return;
+        lastCountedLocation.current = location.pathname;
+        if (!location.pathname.startsWith('/article/')) recordSiteVisit();
+    }, [location.pathname]);
     const isFriendsRoute = location.pathname === '/friends';
     const scrollSurfaceClassName = [
         isFriendsRoute ? 'frontFriendSurface' : 'frontScrollSurface',
@@ -27,7 +35,6 @@ function App() {
     ].filter(Boolean).join(' ');
 
     useEffect(() => {
-        setDark(localStorage.getItem('isDarkMode') === 'true');
         const handleScroll = () => {
             const currentScrollHeight = window.scrollY || document.documentElement.scrollTop;
             setScrollHeight(currentScrollHeight);
@@ -141,7 +148,7 @@ function App() {
             className={isDark ? 'frontDark frontRoot' : 'frontRoot'}
             style={{'--bottom-overscroll': `${bottomOverscroll}px`} as CSSProperties}
         >
-            <Head setDark={setDark} isDark={isDark} scrollHeight={scrollHeight}/>
+            <Head onThemeChange={changeTheme} isDark={isDark} themeLocked={themeLocked} scrollHeight={scrollHeight}/>
             <ElasticUnderlay />
             <div
                 className={scrollSurfaceClassName}
@@ -149,7 +156,7 @@ function App() {
             >
                 <Outlet />
             </div>
-            <BottomMenu scrollHeight={scrollHeight} isDark={isDark} setDark={setDark}/>
+            <BottomMenu scrollHeight={scrollHeight} isDark={isDark} themeLocked={themeLocked} onThemeChange={changeTheme}/>
             <MusicPlayer />
         </div>
     );

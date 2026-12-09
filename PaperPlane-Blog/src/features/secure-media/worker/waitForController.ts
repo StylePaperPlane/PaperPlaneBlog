@@ -5,6 +5,7 @@ export interface ServiceWorkerControllerSource extends EventTarget {
 export const waitForServiceWorkerController = (
     source: ServiceWorkerControllerSource,
     timeoutMs = 10_000,
+    accepts: (controller: ServiceWorker) => boolean = () => true,
 ): Promise<ServiceWorker> => new Promise((resolve, reject) => {
     let settled = false;
     const timeout = window.setTimeout(() => {
@@ -19,7 +20,7 @@ export const waitForServiceWorkerController = (
     };
     const resolveCurrentController = () => {
         const controller = source.controller;
-        if (controller) finish(() => resolve(controller));
+        if (controller && accepts(controller)) finish(() => resolve(controller));
     };
     const onControllerChange = () => resolveCurrentController();
 

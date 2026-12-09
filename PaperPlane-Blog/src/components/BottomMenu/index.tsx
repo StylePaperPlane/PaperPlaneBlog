@@ -1,27 +1,40 @@
-import './index.sass'
-import BackTopButton from "../BackTopButton";
-import PhoneSwitch from "../PhoneSwitch";
-import React from "react";
+import {useId, useState} from 'react';
+import {CloseOutlined, MenuOutlined} from '@ant-design/icons';
+import BackTopButton from '../BackTopButton';
+import GlassButton from '../GlassButton';
+import PhoneSwitch from '../PhoneSwitch';
+import './index.sass';
 
-interface BottomMenu{
-    scrollHeight: number
-    isDark: boolean
-    setDark: (value: (((prevState: boolean) => boolean) | boolean)) => void
+interface Props {
+    scrollHeight: number;
+    isDark: boolean;
+    themeLocked: boolean;
+    onThemeChange: (control: HTMLElement) => void;
 }
-const BottomMenu: React.FC<BottomMenu> = ({scrollHeight,isDark,setDark}) => {
-    return <>
-        <nav className={`bottomMenu ${scrollHeight > 500 ? 'menuShow' : 'menuHide'}`}>
-            <input type="checkbox" className="menu-open" name="menu-open" id="menu-open" />
-                <label className="menu-open-button" htmlFor="menu-open">
-                    <span className="lines line-1"></span>
-                    <span className="lines line-2"></span>
-                    <span className="lines line-3"></span>
-                </label>
 
-                <div  className="menu-item"><PhoneSwitch isDark={isDark} setDark={setDark}/></div>
-                <div  className="menu-item"><BackTopButton /></div>
+function QuickActions({isDark, themeLocked, onThemeChange}: Omit<Props, 'scrollHeight'>) {
+    const [open, setOpen] = useState(false);
+    const actionsId = useId();
+
+    return (
+        <nav className="bottomMenu" aria-label="快捷操作" data-open={open} data-theme-preview-glass="" onKeyDown={event => {
+            if (event.key !== 'Escape' || !open) return;
+            setOpen(false);
+            event.currentTarget.querySelector<HTMLButtonElement>('.bottomMenuTrigger')?.focus({preventScroll: true});
+        }}>
+            <GlassButton material="clear" className="bottomMenuTrigger" aria-label={open ? '收起快捷操作' : '展开快捷操作'}
+                         aria-expanded={open} aria-controls={actionsId} onClick={() => setOpen(previous => !previous)}>
+                {open ? <CloseOutlined aria-hidden="true"/> : <MenuOutlined aria-hidden="true"/>}
+            </GlassButton>
+
+            <div className="bottomMenuActions" id={actionsId} aria-hidden={!open}>
+                <PhoneSwitch className="bottomMenuTheme" isDark={isDark} disabled={themeLocked} tabIndex={open ? 0 : -1} onThemeChange={onThemeChange}/>
+                <BackTopButton className="bottomMenuTop" tabIndex={open ? 0 : -1}/>
+            </div>
         </nav>
-    </>
+    );
 }
 
-export default BottomMenu
+export default function BottomMenu({scrollHeight, ...props}: Props) {
+    return scrollHeight > 500 ? <QuickActions {...props}/> : null;
+}

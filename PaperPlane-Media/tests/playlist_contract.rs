@@ -83,14 +83,12 @@ async fn seed_track(pool: &PgPool, music_key: i64, enabled: bool) {
     sqlx::query(
         r#"
         INSERT INTO media.assets (
-            asset_id, cipher_sha256, plaintext_size, chunk_size, chunk_count,
-            nonce_prefix, encrypted_key, key_nonce, master_key_version
-        ) VALUES ($1, $2, 1, 262144, 1, $3, $4, $5, 1)
+            asset_id, manifest_sha256, encrypted_key, key_nonce, master_key_version
+        ) VALUES ($1, $2, $3, $4, 1)
         "#,
     )
     .bind(asset_id)
     .bind(format!("{music_key:064x}"))
-    .bind(vec![0_u8; 8])
     .bind(vec![0_u8; 32])
     .bind(vec![0_u8; 12])
     .execute(pool)

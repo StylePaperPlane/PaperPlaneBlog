@@ -2,9 +2,7 @@ use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::{
-    AssetRecord, NewAsset, NewTrack, PlayableAssetRecord, PlaybackSession, Track, TrackPatch,
-};
+use super::{AssetRecord, NewAsset, NewTrack, Track, TrackPatch};
 
 #[derive(Clone)]
 pub struct MediaRepository {
@@ -37,32 +35,17 @@ impl MediaRepository {
             .await
     }
 
-    pub async fn find_enabled_asset(
-        &self,
-        asset_id: Uuid,
-    ) -> Result<Option<PlayableAssetRecord>, sqlx::Error> {
-        sqlx::query_as::<_, PlayableAssetRecord>("SELECT a.asset_id, a.cipher_sha256, a.plaintext_size, a.chunk_size, a.chunk_count, a.nonce_prefix, a.encrypted_key, a.key_nonce, a.master_key_version, t.audio_format FROM media.assets a JOIN media.tracks t ON t.asset_id = a.asset_id WHERE a.asset_id = $1 AND t.enabled = TRUE")
-            .bind(asset_id).fetch_optional(&self.pool).await
-    }
-
     pub async fn find_asset(&self, asset_id: Uuid) -> Result<Option<AssetRecord>, sqlx::Error> {
-        sqlx::query_as::<_, AssetRecord>("SELECT asset_id, cipher_sha256, plaintext_size, chunk_size, chunk_count, nonce_prefix, encrypted_key, key_nonce, master_key_version FROM media.assets WHERE asset_id = $1")
+        sqlx::query_as::<_, AssetRecord>("SELECT asset_id,manifest_sha256,manifest,encrypted_key,key_nonce,master_key_version FROM media.assets WHERE asset_id=$1")
             .bind(asset_id).fetch_optional(&self.pool).await
     }
 
-    pub async fn insert_session(&self, session: &PlaybackSession) -> Result<(), sqlx::Error> {
-        sqlx::query("INSERT INTO media.playback_sessions (session_hash, fingerprint_hash, public_jwk, public_key_thumbprint, expires_at) VALUES ($1,$2,$3,$4,$5)")
-            .bind(&session.session_hash).bind(&session.fingerprint_hash).bind(&session.public_jwk)
-            .bind(&session.public_key_thumbprint).bind(session.expires_at).execute(&self.pool).await?;
-        Ok(())
-    }
-
-    pub async fn find_session(
-        &self,
-        session_hash: &[u8],
-    ) -> Result<Option<PlaybackSession>, sqlx::Error> {
-        sqlx::query_as::<_, PlaybackSession>("SELECT session_hash, fingerprint_hash, public_jwk, public_key_thumbprint, expires_at FROM media.playback_sessions WHERE session_hash = $1 AND expires_at > now()")
-            .bind(session_hash).fetch_optional(&self.pool).await
+    pub async fn public_assets(&self) -> Result<Vec<(Uuid, String)>, sqlx::Error> {
+        sqlx::query_as(
+            "SELECT asset_id,manifest_sha256 FROM media.assets WHERE manifest IS NOT NULL",
+        )
+        .fetch_all(&self.pool)
+        .await
     }
 
     pub async fn publish(&self, asset: &NewAsset, track: &NewTrack) -> Result<Track, sqlx::Error> {
@@ -78,14 +61,42 @@ impl MediaRepository {
         id: i64,
         patch: TrackPatch,
     ) -> Result<Option<Track>, sqlx::Error> {
-        sqlx::query_as::<_, Track>("UPDATE media.tracks SET title = COALESCE($2,title), artist = COALESCE($3,artist), sort_order = COALESCE($4,sort_order), enabled = COALESCE($5,enabled), updated_at = now() WHERE music_key = $1 RETURNING music_key, asset_id, title, artist, audio_format, cover_path, lyric_path, sort_order, enabled, created_at, updated_at")
+        sqlx::query_as::<_, Track>("UPDATE media.tracks SET title = COALESCE($2,title), artist = COALESCE($3,artist), sort_order = COALESCE($4,sort_order), authorization_epoch = authorization_epoch + CASE WHEN $5 IS NOT NULL AND $5 <> enabled THEN 1 ELSE 0 END, enabled = COALESCE($5,enabled), updated_at = now() WHERE music_key = $1 RETURNING music_key, asset_id, title, artist, audio_format, cover_path, lyric_path, sort_order, enabled, created_at, updated_at")
             .bind(id).bind(patch.title).bind(patch.artist).bind(patch.sort_order).bind(patch.enabled)
             .fetch_optional(&self.pool).await
     }
 
+    pub async fn replace_asset(
+        &self,
+        id: i64,
+        previous: Uuid,
+        asset: &NewAsset,
+    ) -> Result<Track, sqlx::Error> {
+        let mut tx = self.pool.begin().await?;
+        let current: Uuid =
+            sqlx::query_scalar("SELECT asset_id FROM media.tracks WHERE music_key=$1 FOR UPDATE")
+                .bind(id)
+                .fetch_one(&mut *tx)
+                .await?;
+        if current != previous {
+            return Err(sqlx::Error::RowNotFound);
+        }
+        insert_asset(&mut tx, asset).await?;
+        let track=sqlx::query_as::<_,Track>("UPDATE media.tracks SET asset_id=$2,authorization_epoch=authorization_epoch+1,updated_at=clock_timestamp() WHERE music_key=$1 RETURNING music_key,asset_id,title,artist,audio_format,cover_path,lyric_path,sort_order,enabled,created_at,updated_at")
+            .bind(id).bind(asset.asset_id).fetch_one(&mut *tx).await?;
+        // Cascades invalidate leases and remove the compromised root key.
+        sqlx::query("DELETE FROM media.assets WHERE asset_id=$1")
+            .bind(previous)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(track)
+    }
+
     pub async fn delete_tracks(&self, ids: &[i64]) -> Result<Vec<String>, sqlx::Error> {
         let mut tx = self.pool.begin().await?;
-        let objects = sqlx::query_as::<_, (Uuid, String, Option<String>, Option<String>)>("SELECT a.asset_id, a.cipher_sha256, t.cover_path, t.lyric_path FROM media.assets a JOIN media.tracks t ON t.asset_id=a.asset_id WHERE t.music_key = ANY($1)")
+        sqlx::query("SELECT music_key FROM media.tracks WHERE music_key=ANY($1) ORDER BY music_key FOR UPDATE").bind(ids).execute(&mut *tx).await?;
+        let objects = sqlx::query_as::<_, (Uuid, String, Option<String>, Option<String>)>("SELECT a.asset_id, a.manifest_sha256, t.cover_path, t.lyric_path FROM media.assets a JOIN media.tracks t ON t.asset_id=a.asset_id WHERE t.music_key = ANY($1)")
             .bind(ids).fetch_all(&mut *tx).await?;
         sqlx::query("DELETE FROM media.tracks WHERE music_key = ANY($1)")
             .bind(ids)
@@ -95,7 +106,7 @@ impl MediaRepository {
             .bind(objects.iter().map(|item| item.0).collect::<Vec<_>>()).execute(&mut *tx).await?;
         let mut removable = objects
             .iter()
-            .map(|item| format!("assets/{}.ppm", item.1))
+            .map(|item| format!("assets/{}.json", item.1))
             .collect::<Vec<_>>();
         let referenced_paths = objects
             .iter()
@@ -134,10 +145,9 @@ async fn insert_asset(
     tx: &mut Transaction<'_, Postgres>,
     asset: &NewAsset,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query("INSERT INTO media.assets (asset_id,cipher_sha256,plaintext_size,chunk_size,chunk_count,nonce_prefix,encrypted_key,key_nonce,master_key_version) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (asset_id) DO NOTHING")
-        .bind(asset.asset_id).bind(&asset.cipher_sha256).bind(asset.plaintext_size).bind(asset.chunk_size)
-        .bind(asset.chunk_count).bind(&asset.nonce_prefix).bind(&asset.encrypted_key).bind(&asset.key_nonce)
-        .bind(asset.master_key_version).execute(&mut **tx).await?;
+    sqlx::query("INSERT INTO media.assets (asset_id,manifest_sha256,manifest,encrypted_key,key_nonce,master_key_version) VALUES ($1,$2,$3,$4,$5,$6)")
+        .bind(asset.asset_id).bind(&asset.manifest_sha256).bind(&asset.manifest)
+        .bind(&asset.encrypted_key).bind(&asset.key_nonce).bind(asset.master_key_version).execute(&mut **tx).await?;
     Ok(())
 }
 

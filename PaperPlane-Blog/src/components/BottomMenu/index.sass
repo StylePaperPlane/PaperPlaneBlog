@@ -1,151 +1,82 @@
-@keyframes menuShow
-  0%
-    visibility: visible
-    opacity: 0
-  100%
-    opacity: 1
-
-@keyframes menuHide
-  0%
-    opacity: 1
-  100%
-    opacity: 0
-    visibility: hidden
-
 .bottomMenu
+  --quick-action-size: 46px
+  --quick-action-step: 57px
+  --quick-action-duration: 280ms
+  --quick-action-ease: cubic-bezier(.24, .76, .32, 1.13)
   display: none
-  position: sticky
-  bottom: 0
-  right: 0
+  position: fixed
   z-index: 999
-  @media only screen and (max-width: 1200px)
+  right: max(18px, env(safe-area-inset-right))
+  bottom: max(18px, env(safe-area-inset-bottom))
+  width: var(--quick-action-size)
+  height: var(--quick-action-size)
+
+  @media (max-width: 1200px)
     display: block
-  &.menuShow
-    animation: menuShow 0.4s forwards
-  &.menuHide
-    animation: menuHide 0.4s forwards
 
-  .menu-item,
-  .menu-open-button
-    background: var(--phoneBar-bg)
-    border-radius: 100%
-    width: 45px
-    height: 45px
-    right: 20px
-    bottom: 20px
-    position: absolute
-    color: var(--phoneBar-font-color)
-    border: 0 solid
-    text-align: center
-    line-height: 80px
-    -webkit-transform: translate3d(0, 0, 0)
-    transform: translate3d(0, 0, 0)
-    -webkit-transition: -webkit-transform ease-out 200ms
-    transition: -webkit-transform ease-out 200ms
-    transition: transform ease-out 200ms
+  .glassButton
+    width: var(--quick-action-size)
+    height: var(--quick-action-size)
+    padding: 0
+    border-radius: 50%
+    font-size: 20px
+    font-weight: normal
 
-  .menu-open
+  .glassButton > span
+    display: inline-flex
+    align-items: center
+    justify-content: center
+
+  svg
+    width: 1em
+    height: 1em
+
+  .phoneSwitchSun
     display: none
 
-  .lines
-    width: 25px
-    height: 3px
-    background: #27a6cc
-    display: block
+  .frontDark &
+    .phoneSwitchMoon
+      display: none
+
+    .phoneSwitchSun
+      display: inline
+
+  .bottomMenuTrigger
+    z-index: 1
+
+  .bottomMenuActions
     position: absolute
-    top: 50%
-    left: 50%
-    margin-left: -12.5px
-    margin-top: -1.5px
-    -webkit-transition: -webkit-transform 200ms
-    transition: -webkit-transform 200ms
-    transition: transform 200ms
+    inset: 0
+    pointer-events: none
 
-  .line-1
-    -webkit-transform: translate3d(0, -8px, 0)
-    transform: translate3d(0, -8px, 0)
-
-  .line-2
-    -webkit-transform: translate3d(0, 0, 0)
-    transform: translate3d(0, 0, 0)
-
-  .line-3
-    -webkit-transform: translate3d(0, 8px, 0)
-    transform: translate3d(0, 8px, 0)
-
-  .menu-open:checked + .menu-open-button .line-1
-    -webkit-transform: translate3d(0, 0, 0) rotate(45deg)
-    transform: translate3d(0, 0, 0) rotate(45deg)
-
-  .menu-open:checked + .menu-open-button .line-2
-    -webkit-transform: translate3d(0, 0, 0) scale(0.1, 1)
-    transform: translate3d(0, 0, 0) scale(0.1, 1)
-
-  .menu-open:checked + .menu-open-button .line-3
-    -webkit-transform: translate3d(0, 0, 0) rotate(-45deg)
-    transform: translate3d(0, 0, 0) rotate(-45deg)
-
-  .menu
-    margin: auto
+  .bottomMenuTheme,
+  .bottomMenuTop
     position: absolute
-    top: 0
-    bottom: 0
-    left: 0
-    right: 0
-    width: 80px
-    height: 80px
-    text-align: center
-    box-sizing: border-box
-    font-size: 26px
+    inset: 0
+    opacity: 0
+    visibility: hidden
+    transform: translateY(0) scale(.65)
+    transition: transform var(--quick-action-duration) var(--quick-action-ease), opacity 160ms ease, visibility 0s var(--quick-action-duration)
 
-  .menu-item:hover
-    background: var(--phoneBar-bg)
-    color: #27a6cc
+  .bottomMenuTheme
+    --quick-action-offset: calc(-1 * var(--quick-action-step))
 
-  .menu-item:nth-child(3),
-  .menu-item:nth-child(4),
-  .menu-item:nth-child(5)
-    background: transparent
-    -webkit-transition-duration: 180ms
-    transition-duration: 180ms
+  .bottomMenuTop
+    --quick-action-offset: calc(-2 * var(--quick-action-step))
 
-  .menu-open-button
-    z-index: 2
-    -webkit-transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275)
-    transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275)
-    -webkit-transition-duration: 400ms
-    transition-duration: 400ms
-    -webkit-transform: scale(1.1, 1.1) translate3d(0, 0, 0)
-    transform: scale(1.1, 1.1) translate3d(0, 0, 0)
-    cursor: pointer
-    box-shadow: 3px 3px 0 0 rgba(39, 166, 204, 0.16)
+  &[data-open='true']
+    .bottomMenuTheme,
+    .bottomMenuTop
+      opacity: 1
+      visibility: visible
+      transform: translateY(var(--quick-action-offset)) scale(1)
+      transition-delay: 0s
+      pointer-events: auto
 
-  .menu-open-button:hover
-    -webkit-transform: scale(1.2, 1.2) translate3d(0, 0, 0)
-    transform: scale(1.2, 1.2) translate3d(0, 0, 0)
+    .bottomMenuTop
+      transition-delay: 35ms
 
-  .menu-open:checked + .menu-open-button
-    -webkit-transition-timing-function: linear
-    transition-timing-function: linear
-    -webkit-transition-duration: 200ms
-    transition-duration: 200ms
-    -webkit-transform: scale(0.8, 0.8) translate3d(0, 0, 0)
-    transform: scale(0.8, 0.8) translate3d(0, 0, 0)
-
-  .menu-open:checked ~ .menu-item
-    -webkit-transition-timing-function: cubic-bezier(0.935, 0, 0.34, 1.33)
-    transition-timing-function: cubic-bezier(0.935, 0, 0.34, 1.33)
-
-  .menu-open:checked ~ .menu-item:nth-child(3)
-    background: transparent
-    transition-duration: 180ms
-    -webkit-transition-duration: 180ms
-    -webkit-transform: translate3d(0.08361px, -54.99997px, 0)
-    transform: translate3d(0.08361px, -47.99997px, 0)
-
-  .menu-open:checked ~ .menu-item:nth-child(4)
-    background: transparent
-    transition-duration: 280ms
-    -webkit-transition-duration: 280ms
-    -webkit-transform: translate3d(60.9466px, -62.47586px, 0)
-    transform: translate3d(0.08361px, -100px, 0)
+  @media (prefers-reduced-motion: reduce)
+    .bottomMenuTheme,
+    .bottomMenuTop
+      transition: none

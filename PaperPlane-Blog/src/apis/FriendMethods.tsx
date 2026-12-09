@@ -1,27 +1,6 @@
-import http from "./axios.tsx";
-import {Friend} from "../interface/FriendType";
-
-function getFriendsList(){
-    return http({
-        url: '/api/public/friends',
-        method: 'GET'
-    })
-}
-
-function delFriends(keysToDelete:number[]){
-    return  http({
-        url: '/api/protected/friends',
-        method: 'DELETE',
-        data: keysToDelete
-    })
-}
-
-function addFriend(value:Friend){
-    return  http({
-        url: '/api/protected/friends',
-        method: 'POST',
-        data: value
-    })
-}
-
-export {getFriendsList,delFriends,addFriend}
+import {blogRequest} from '../features/blog-api/request';
+import type {CreateFriendRequest} from '../features/blog-api/types';
+function getFriendsList() {return blogRequest('listFriends');}
+function delFriends(body: number[]) {return blogRequest('deleteFriends', {body});}
+function addFriend(body: CreateFriendRequest) {return blogRequest('createFriend', {body});}
+export {getFriendsList, delFriends, addFriend};

@@ -1,5 +1,5 @@
 import LazyImage from "../../../components/LazyImage";
-import {Tag} from "antd";
+import GlassButton from "../../../components/GlassButton";
 import {motion} from "framer-motion";
 import {useNavigate} from "react-router-dom";
 import React, {useEffect, useRef, useState} from "react";
@@ -21,6 +21,7 @@ const Article:React.FC<ArticleOption> = ({ item, index, Categories, name, tagLis
     const navigate = useNavigate();
     const [isVisible, setIsVisible] = useState(false);
     const elementRef = useRef(null);
+    const openArticle = () => navigate(`/article/${item.key}`);
 
     useEffect(() => {
         const observer = new IntersectionObserver((entries) => {
@@ -62,11 +63,11 @@ const Article:React.FC<ArticleOption> = ({ item, index, Categories, name, tagLis
             key={index}
             initial={{ opacity: 0, y: -20 }}
             animate={isVisible ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.5, delay: index * 0.2 }}
+            transition={{ duration: 0.5, delay: Math.min((index % 6) * 0.1, 0.4) }}
             ref={elementRef}
             className="article"
         >
-            <div className="ArticleCard" onClick={() => navigate(`/article/${item.key}`)}>
+            <div className="ArticleCard" onClick={openArticle}>
                 <div className="ArticleMeta">
                     <div>
                         <strong>{name}</strong>
@@ -80,8 +81,8 @@ const Article:React.FC<ArticleOption> = ({ item, index, Categories, name, tagLis
                         <LazyImage src={item.cover} />
                     </div>
                     <div className="ArticleBody">
-                        <div className="ArticleCategory" style={{ color: Categories.find(category => category.categoryKey === item.noteCategory)?.color }}>
-                            # {Categories.filter(category => category.categoryKey === item.noteCategory).map(item => item.categoryTitle)}
+                        <div className="ArticleCategory" style={{ color: Categories.find(category => category.categoryKey === Number(item.noteCategory))?.color }}>
+                            # {Categories.filter(category => category.categoryKey === Number(item.noteCategory)).map(item => item.categoryTitle)}
                         </div>
                     <h3 className='ArticleTitle'>{item.noteTitle}</h3>
                     <p>{item.description}</p>
@@ -96,9 +97,10 @@ const Article:React.FC<ArticleOption> = ({ item, index, Categories, name, tagLis
                         <i className="iconfont icon-naozhong icon"></i>
                         {dayjs(item.publishTime || item.createTime).format("YYYY-MM-DD")}
                     </span>
-                    <div>
-                        <Tag color="blue">查看文章</Tag>
-                    </div>
+                    <GlassButton onlyWhileVisible onClick={event => {
+                        event.stopPropagation();
+                        openArticle();
+                    }}>查看文章</GlassButton>
                 </div>
             </div>
         </motion.div>

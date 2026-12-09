@@ -1,3 +1,4 @@
+import {toNoteView} from '../../features/blog-api/noteView';
 import './index.sass'
 import {Space} from "antd";
 import {useSelector} from "react-redux";
@@ -5,7 +6,7 @@ import {useEffect, useState} from "react";
 import {NoteType} from "../../interface/NoteType";
 import dayjs from "dayjs";
 import {renderNoteTags} from "../../apis/TagMethods.tsx";
-import {getAllNotes} from "../../apis/NoteMethods.tsx";
+import {getNotes} from "../../apis/NoteMethods.tsx";
 import type {RootState} from "../../store";
 
 const ArticleRecord = () => {
@@ -13,13 +14,8 @@ const ArticleRecord = () => {
     const tagList = useSelector((state: RootState) => state.tags.tag)
 
     useEffect(() => {
-        getAllNotes().then((res) => {
-            setNewNotes(res.data.data.map((item: { noteTags: string; }) => {
-                return {
-                    ...item,
-                    noteTags: item.noteTags ? item.noteTags.split(',').map(tag => parseInt(tag, 10)) : [],
-                }
-            }))
+        getNotes({pageSize: 6}).then((res) => {
+            setNewNotes(res.data.data.map(toNoteView))
         })
     }, []);
 

@@ -16,7 +16,7 @@ import {useDispatch, useSelector} from "react-redux";
 import {useNavigate, useParams} from "react-router-dom";
 import {fetchNoteList} from "../../../../store/components/note.tsx";
 import generateResponse from "../../../../apis/chatgpt.tsx";
-import {createNote, getNoteById, updateNote} from "../../../../apis/NoteMethods.tsx";
+import {createNote, getAdminNoteById, updateNote} from "../../../../apis/NoteMethods.tsx";
 import ImageCompression from "../../../../apis/ImageCompression.tsx";
 import {uploadImages} from "../../../../apis/ImageMethods.tsx";
 import {resolveImageUrl} from "../../../../utils/imageUrl.ts";
@@ -78,7 +78,7 @@ const NewNotes = () => {
     const initNote = useCallback(async () => {
         if(id){
             try {
-                const res = await getNoteById(id)
+                const res = await getAdminNoteById(id)
                 form.setFieldsValue({
                     noteTitle: res.data.data.noteTitle,
                     noteCategory: res.data.data.noteCategory,
@@ -193,10 +193,9 @@ const NewNotes = () => {
                 description: aiContent,
                 noteCategory: formValues.noteCategory,
                 noteTags: normalizeTags(noteTag),
-                isTop: Number(formValues.isTop),
+                isTop: Number(formValues.isTop) === 1 ? 1 as const : 0 as const,
                 status: formValues.status,
                 publishTime: dayjs(formValues.publishTime).format('YYYY-MM-DD HH:mm:ss'),
-                updateTime: dayjs(new Date()).format('YYYY-MM-DD hh:mm:ss')
             }
             try {
                 const res = await updateNote(id, data)
@@ -218,11 +217,9 @@ const NewNotes = () => {
                 description: aiContent,
                 noteCategory: formValues.noteCategory,
                 noteTags: normalizeTags(noteTag),
-                isTop: Number(formValues.isTop),
+                isTop: Number(formValues.isTop) === 1 ? 1 as const : 0 as const,
                 status: formValues.status,
-                createTime: dayjs(new Date()).format('YYYY-MM-DD hh:mm:ss'),
                 publishTime: dayjs(formValues.publishTime).format('YYYY-MM-DD HH:mm:ss'),
-                updateTime: dayjs(new Date()).format('YYYY-MM-DD hh:mm:ss')
             }
             try {
                 const res = await createNote(data)

@@ -11,7 +11,7 @@ pub struct CatalogService {
     public_base_url: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicTrack {
     pub music_key: i64,
@@ -21,13 +21,11 @@ pub struct PublicTrack {
     pub audio_format: AudioFormat,
     pub cover_url: Option<String>,
     pub lyric_url: Option<String>,
-    pub plaintext_size: i64,
-    pub chunk_size: i32,
-    pub chunk_count: i32,
-    pub cipher_url: String,
+    pub manifest_url: String,
+    pub manifest_sha256: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicCatalog {
     pub tracks: Vec<PublicTrack>,
@@ -52,9 +50,15 @@ impl CatalogService {
 
     async fn public_tracks(&self) -> Result<Vec<PublicTrack>, sqlx::Error> {
         let tracks = self.repository.list_enabled().await?;
+        let assets = self
+            .repository
+            .public_assets()
+            .await?
+            .into_iter()
+            .collect::<std::collections::HashMap<_, _>>();
         let mut result = Vec::with_capacity(tracks.len());
         for track in tracks {
-            if let Some(asset) = self.repository.find_enabled_asset(track.asset_id).await? {
+            if let Some(hash) = assets.get(&track.asset_id) {
                 result.push(PublicTrack {
                     music_key: track.music_key,
                     asset_id: track.asset_id,
@@ -63,13 +67,8 @@ impl CatalogService {
                     audio_format: track.audio_format,
                     cover_url: track.cover_path.map(|path| self.object_url(&path)),
                     lyric_url: track.lyric_path.map(|path| self.object_url(&path)),
-                    plaintext_size: asset.plaintext_size,
-                    chunk_size: asset.chunk_size,
-                    chunk_count: asset.chunk_count,
-                    cipher_url: format!(
-                        "{}/assets/{}.ppm",
-                        self.public_base_url, asset.cipher_sha256
-                    ),
+                    manifest_url: format!("{}/assets/{}.json", self.public_base_url, hash),
+                    manifest_sha256: hash.clone(),
                 });
             }
         }

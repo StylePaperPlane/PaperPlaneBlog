@@ -1,18 +1,19 @@
 import './index.sass'
-import {useEffect, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import dayjs from "dayjs";
 import {motion} from 'framer-motion';
 import {ArrowRightOutlined, CalendarOutlined} from "@ant-design/icons";
 import scrollToTop from "../../../utils/scrollToTop.tsx";
-import {getNotes} from "../../../apis/NoteMethods.tsx";
+import {getNotes, searchNotes} from "../../../apis/NoteMethods.tsx";
 import {getCategories} from "../../../apis/CategoryMethods.tsx";
 import {useNavigate} from "react-router-dom";
 import {NoteType} from "../../../interface/NoteType";
 import {CategoriesType} from "../../../interface/CategoriesType";
+import {toNoteView} from '../../../features/blog-api/noteView';
 
-type ArchiveNote = NoteType & {
-    noteContent?: string;
-};
+import {usePagedFeed} from '../../../features/pagination/usePagedFeed';
+import LoadMore from '../../../features/pagination/LoadMore';
+type ArchiveNote = NoteType;
 
 type ArchiveCategory = {
     key: string;
@@ -28,7 +29,7 @@ const getCategoryKey = (category: CategoriesType) => String(category.categoryKey
 const getNoteKey = (note: ArchiveNote) => String(note.noteCategory ?? 'uncategorized');
 
 const Times = () => {
-    const [notes, setNotes] = useState<ArchiveNote[]>([]);
+    const [totalNotes, setTotalNotes] = useState(0);
     const [categories, setCategories] = useState<CategoriesType[]>([]);
     const [activeCategory, setActiveCategory] = useState('all');
     const navigate = useNavigate();
@@ -37,20 +38,13 @@ const Times = () => {
         scrollToTop();
 
         Promise.all([
-            getNotes(),
+            getNotes({pageSize: 1}),
             getCategories().catch(() => ({data: {data: []}}))
         ]).then(([notesRes, categoriesRes]) => {
-            const nextNotes = notesRes.data.data.map((item: ArchiveNote) => ({
-                ...item,
-                key: item.noteKey || item.key,
-                content: item.noteContent || item.content || ''
-            }));
-
-            nextNotes.sort((a: ArchiveNote, b: ArchiveNote) => formatNoteDate(b).valueOf() - formatNoteDate(a).valueOf());
-            setNotes(nextNotes);
+            setTotalNotes(notesRes.data.total);
             setCategories(categoriesRes.data.data || []);
         }).catch(() => {
-            setNotes([]);
+            setTotalNotes(0);
             setCategories([]);
         });
     }, []);
@@ -67,52 +61,24 @@ const Times = () => {
         return map;
     }, [categories]);
 
-    const archiveCategories = useMemo<ArchiveCategory[]>(() => {
-        const noteCount = new Map<string, number>();
-
-        notes.forEach(note => {
-            const category = categoryMap.get(getNoteKey(note));
-            const key = String(category?.categoryKey ?? category?.key ?? getNoteKey(note));
-            noteCount.set(key, (noteCount.get(key) || 0) + 1);
-        });
-
-        const next = categories.map((category, index) => {
-            const key = getCategoryKey(category);
-
-            return {
-                key,
-                title: category.categoryTitle || '未命名分类',
-                introduce: category.introduce || '这个分类暂时还没有简介',
-                color: category.color || fallbackColors[index % fallbackColors.length],
-                count: noteCount.get(key) || 0
-            };
-        });
-
-        const hasUncategorized = notes.some(note => !categoryMap.get(getNoteKey(note)));
-        if (hasUncategorized) {
-            next.push({
-                key: 'uncategorized',
-                title: '未分类',
-                introduce: '暂未归入固定分类的文章',
-                color: '#79799a',
-                count: notes.filter(note => !categoryMap.get(getNoteKey(note))).length
-            });
-        }
-
-        return next;
-    }, [categories, categoryMap, notes]);
-
+    const archiveCategories = useMemo<ArchiveCategory[]>(() => categories.map((category, index) => ({
+        key: getCategoryKey(category), title: category.categoryTitle || '未命名分类',
+        introduce: category.introduce || '这个分类暂时还没有简介',
+        color: category.color || fallbackColors[index % fallbackColors.length], count: category.noteCount,
+    })), [categories]);
     const activeCategoryInfo = archiveCategories.find(category => category.key === activeCategory);
-    const filteredNotes = activeCategory === 'all'
-        ? notes
-        : notes.filter(note => {
-            const category = categoryMap.get(getNoteKey(note));
-            const key = String(category?.categoryKey ?? category?.key ?? getNoteKey(note));
-            return key === activeCategory;
-        });
+    const selectedTitle = activeCategoryInfo?.title;
+    const loader = useCallback(async (page: number, signal: AbortSignal) => {
+        const res = activeCategory === 'all'
+            ? await getNotes({page, pageSize: 20}, signal)
+            : await searchNotes({categories: selectedTitle, page, pageSize: 20}, signal);
+        return {...res.data, data: res.data.data.map(toNoteView)};
+    }, [activeCategory, selectedTitle]);
+    const feed = usePagedFeed(loader, activeCategory === 'all' || Boolean(selectedTitle));
+    const filteredNotes = feed.items;
 
     return <>
-        <div className='TimesContainer'>
+        <div className='TimesContainer' data-feed-viewport>
             <motion.header
                 className="archiveHero"
                 initial={{opacity: 0, y: 24}}
@@ -126,7 +92,7 @@ const Times = () => {
                 <div className="archiveSummary">
                     <strong>{archiveCategories.length}</strong>
                     <span>个分类</span>
-                    <strong>{notes.length}</strong>
+                    <strong>{totalNotes}</strong>
                     <span>篇文章</span>
                 </div>
             </motion.header>
@@ -150,7 +116,7 @@ const Times = () => {
                         >
                             <span className="categoryMark allMark" />
                             <span className="categoryText">全部</span>
-                            <span className="categoryCount">{notes.length}</span>
+                            <span className="categoryCount">{totalNotes}</span>
                         </button>
                         {archiveCategories.map(category => (
                             <button
@@ -176,7 +142,7 @@ const Times = () => {
                 >
                     <div className="archiveSectionTitle">
                         <span>文章</span>
-                        <strong>{filteredNotes.length} 篇</strong>
+                        <strong>{feed.total} 篇</strong>
                     </div>
                     <div className="archiveTitleList">
                         {filteredNotes.length ? filteredNotes.map((note, index) => {
@@ -201,10 +167,11 @@ const Times = () => {
                                     <ArrowRightOutlined className="archiveArrow" />
                                 </button>
                             );
-                        }) : (
+                        }) : !feed.loading && !feed.error ? (
                             <div className="archiveEmpty">这个分类暂时没有文章</div>
-                        )}
+                        ) : null}
                     </div>
+                    <LoadMore {...feed} onMore={feed.loadMore}/>
                 </motion.section>
             </main>
         </div>

@@ -1,13 +1,11 @@
 import InfiniteScroll from 'react-infinite-scroll-component';
 import './index.sass'
-import { Button, Card, Form, Input, Modal, Select, Space, UploadFile} from "antd";
-import DeleteButton from "../../../components/Buttons/DeleteButton";
-import UpLoadButton from "../../../components/Buttons/UpLoadButton";
+import { Button, Card, Checkbox, Form, Input, Modal, Select, UploadFile} from "antd";
 import {useCallback, useEffect, useState} from "react";
-import { FolderAddOutlined, FolderOpenOutlined, InboxOutlined, SwapOutlined } from '@ant-design/icons';
+import { DeleteOutlined, FolderAddOutlined, FolderOpenOutlined, InboxOutlined, SwapOutlined, UploadOutlined } from '@ant-design/icons';
 import type { UploadProps } from 'antd';
 import { message, Upload } from 'antd';
-import CheckButton from "../../../components/Buttons/CheckButton";
+import DashboardToolbar from '../ui/DashboardToolbar';
 import {ImageFolder, ImgUrl} from "../../../interface/ImgTypes";
 import {
     createImageFolder,
@@ -238,21 +236,14 @@ const Albums = () => {
             </p>
         }
     >
-            <div style={{display: "flex",flexDirection: 'row',alignItems:'center',justifyContent: 'space-between',marginTop: 30,marginLeft: 20,marginRight: 20}} className={"action_img"}>
-                <Space>
-                    <UpLoadButton onClick={showModal} />
+            <div className="album-toolbar">
+                <DashboardToolbar title="图库" actions={<>
+                    {SelectDelete > 0 && <span className="dashboard-selection-count">已选中 {SelectDelete} 张图片</span>}
+                    <Button type="primary" icon={<UploadOutlined/>} onClick={showModal}>上传</Button>
                     <Button icon={<FolderAddOutlined />} onClick={showFolderModal}>新建文件夹</Button>
-                    <Button icon={<SwapOutlined />} onClick={showMoveModal}>移动到</Button>
-                </Space>
-                <div style={{ display: "flex", flexDirection: 'row', alignItems: 'center' }}>
-                    <h2 style={{display: "flex", flexDirection: 'row', alignItems: 'center'}}> <i className="iconfont icon-xiangce icon" style={{ fontWeight: '80', fontSize: 50, color: '#1668dc' }} /> 图库  </h2>
-                </div>
-                <div style={{display: "flex",alignItems:'center'}}>
-                    <h2 style={{position: "absolute", right: 180, opacity: SelectDelete !== 0 ? 1 : 0, transition: '0.3s'}}>已选中{SelectDelete}张图片</h2>
-                    <div onClick={showdelModal}>
-                        <DeleteButton />
-                    </div>
-                </div>
+                    <Button icon={<SwapOutlined />} disabled={!SelectDelete} onClick={showMoveModal}>移动到</Button>
+                    <Button icon={<DeleteOutlined/>} disabled={!SelectDelete} danger onClick={showdelModal}>删除</Button>
+                </>}/>
             </div>
             <div className="album-folder-bar">
                 <FolderOpenOutlined />
@@ -274,10 +265,11 @@ const Albums = () => {
             <Card style={{ width: '100%', height: '86vh', marginLeft: '0%', marginTop: '0%', overflowY: 'scroll', backgroundColor: 'transparent', border: "none" }}>
                 {staticDate.map(item => (
                     <div key={item.imageKey} className='album-item'>
-                        <div style={{ position: 'absolute', top: 30, right: 40, transform: 'scale(0.8)',zIndex: 3 }}>
-                            <CheckButton
+                        <div className="album-check">
+                            <Checkbox
+                                aria-label={`选择图片 ${item.imageKey}`}
                                 checked={checkStatus[item.imageUrl] || false}
-                                handleCheckBoxChange={() => handleItemClick(item)}
+                                onChange={() => handleItemClick(item)}
                             />
                         </div>
                         <img

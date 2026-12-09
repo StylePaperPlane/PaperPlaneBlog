@@ -1,5 +1,8 @@
+mod client_context;
+pub mod contract;
 mod error;
 mod handlers;
+mod playback;
 mod playlists;
 mod rate_limit;
 mod response;
@@ -54,7 +57,7 @@ pub async fn build_app(settings: Settings) -> anyhow::Result<Router> {
         repository.clone(),
         key_vault.clone(),
         settings.session_hmac_key,
-        settings.session_hours,
+        settings.risk_rules.clone(),
     );
     let state = Arc::new(AppState {
         catalog,
@@ -67,10 +70,28 @@ pub async fn build_app(settings: Settings) -> anyhow::Result<Router> {
             settings.core_introspect_url,
             settings.internal_service_token,
         ),
+        proxy_policy: client_context::ProxyPolicy {
+            production: settings.secure_cookies,
+            peers: settings.trusted_proxy_peers.clone(),
+        },
+        verifier: crate::playback::ChallengeVerifier::new(
+            settings.turnstile_secret.clone(),
+            settings.turnstile_hostname.clone(),
+        )?,
         secure_cookies: settings.secure_cookies,
         limits: RequestLimits::production_defaults(),
     });
 
+    let maintenance = state.playback.store().clone();
+    tokio::spawn(async move {
+        let mut timer = tokio::time::interval(Duration::from_secs(3600));
+        loop {
+            timer.tick().await;
+            if maintenance.maintain().await.is_err() {
+                tracing::warn!("media risk maintenance unavailable");
+            }
+        }
+    });
     let origins = settings
         .allowed_origins
         .iter()
@@ -104,21 +125,30 @@ pub async fn build_app(settings: Settings) -> anyhow::Result<Router> {
     Ok(Router::new()
         .route("/health", get(handlers::health))
         .route("/openapi.json", get(handlers::openapi))
-        .route("/v1/catalog", get(playlists::public_catalog))
-        .route("/v1/playback/sessions", post(handlers::create_session))
-        .route("/v1/playback/tracks/{asset_id}/key", post(handlers::issue_key))
-        .route("/v1/admin/tracks", get(handlers::admin_tracks).post(handlers::upload_track).delete(handlers::delete_tracks))
-        .route("/v1/admin/tracks/{id}", patch(handlers::patch_track))
+        .route("/v2/catalog", get(playlists::public_catalog))
+        .route("/v2/playback/sessions", post(playback::create_session))
+        .route("/v2/playback/challenges/verify", post(playback::verify_challenge))
+        .route("/v2/playback/leases", post(playback::create_lease))
+        .route("/v2/playback/leases/{id}/renew", post(playback::renew_lease))
+        .route("/v2/playback/leases/{id}/seek", post(playback::seek_lease))
+        .route("/v2/playback/leases/{id}/keys", post(playback::segment_keys))
+        .route("/v2/playback/leases/{id}", axum::routing::delete(playback::release_lease))
+        .route("/v2/admin/risk", get(playback::risk_snapshot))
+        .route("/v2/admin/risk/sessions/{id}/revoke", post(playback::revoke_session))
+        .route("/v2/admin/risk/devices/{device}", patch(playback::set_device_block))
+        .route("/v2/admin/tracks", get(handlers::admin_tracks).post(handlers::upload_track).delete(handlers::delete_tracks))
+        .route("/v2/admin/tracks/{id}", patch(handlers::patch_track))
+        .route("/v2/admin/tracks/{id}/rekey", post(handlers::rekey_track))
         .route(
-            "/v1/admin/playlists",
+            "/v2/admin/playlists",
             get(playlists::admin_playlists).post(playlists::create_playlist),
         )
         .route(
-            "/v1/admin/playlists/{id}",
+            "/v2/admin/playlists/{id}",
             patch(playlists::rename_playlist).delete(playlists::delete_playlist),
         )
         .route(
-            "/v1/admin/playlists/{id}/tracks",
+            "/v2/admin/playlists/{id}/tracks",
             put(playlists::replace_playlist_tracks),
         )
         .route("/assets/{name}", get(handlers::get_asset).head(handlers::head_asset))
@@ -131,5 +161,6 @@ pub async fn build_app(settings: Settings) -> anyhow::Result<Router> {
         }).on_response(|response: &http::Response<_>, latency: Duration, _span: &tracing::Span| {
             tracing::info!(status = %response.status(), latency_ms = latency.as_millis(), "request complete");
         }))
+        .layer(axum::middleware::from_fn_with_state(state.proxy_policy.clone(),client_context::require_proxy))
         .with_state(state))
 }

@@ -10,6 +10,6 @@ export const mediaHttp = axios.create({
 
 mediaHttp.interceptors.request.use(config => {
     const token = getToken();
-    if (token) config.headers.Authorization = token;
+    if (token) config.headers.Authorization = `Bearer ${token}`;
     return config;
 });

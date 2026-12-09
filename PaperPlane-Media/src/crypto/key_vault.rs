@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use super::AssetKey;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct DeviceJwk {
     pub kty: String,
     pub alg: String,

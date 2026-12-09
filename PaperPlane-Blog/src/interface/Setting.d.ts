@@ -1,16 +1,2 @@
-export interface webInfo{
-    blogTitle: string;
-    blogAuthor: string;
-    blogDomain: string;
-    userAccount: string;
-    userPassword: string;
-    userAvatar: string;
-    socialGithub: string;
-    socialEmail: string;
-    socialBilibili: string;
-    socialQQ: string;
-    socialNeteaseCloud: string;
-    openAiToken: string;
-    neteaseCookies: string;
-    githubToken: string;
-}
+import type {SiteSettings} from '../features/blog-api/types';
+export type webInfo = SiteSettings & {userPassword: string};

@@ -1,4 +1,5 @@
-import http from "./axios.tsx";
+import {blogRequest} from '../features/blog-api/request';
+import type {CreateTagRequest} from '../features/blog-api/types';
 import {TagLevelOne, TagLevelTwo} from "../interface/TagType";
 import React from "react";
 import {Tag} from "antd";
@@ -8,24 +9,13 @@ type RenderTagNode = (TagLevelOne | TagLevelTwo) & {
     children?: RenderTagNode[];
 };
 
-interface addNewTagOne{
-    title: string,
-    color: string,
-}
-interface addNewTagTwo{
-    title: string,
-    color: string,
-    tagKey: number,
-    fatherTag: string
-}
+type addNewTagOne = Pick<CreateTagRequest, 'title' | 'color'>;
+type addNewTagTwo = Required<CreateTagRequest>;
 // 获取一级标签
 async function getTagOne() {
     try {
-        const response = await http({
-            url: '/api/public/tagone',
-            method: 'GET'
-        });
-        return response.data.data.map((item: { tagKey: number; title: string; level: number; color: string; }) => ({
+        const response = await blogRequest('listTags', {path:{level:1}});
+        return response.data.data.map((item) => ({
             key: item.tagKey,
             title: item.title,
             level: item.level,
@@ -39,25 +29,18 @@ async function getTagOne() {
 }
 // 新增一级标签
 function addTagOne(newTag: addNewTagOne){
-    return http({
-        url: '/api/protected/tagone',
-        method: 'POST',
-        data: newTag
-    })
+    return blogRequest('createTag', {path:{level:1}, body:newTag})
 }
 // 获取二级标签
 async function getTagTwo() {
     try {
-        const response = await http({
-            url: '/api/public/tagtwo',
-            method: 'GET'
-        });
-        return response.data.data.map((item: { tagKey: number; title: string; level: number; color: string; fatherTag: string }) => ({
+        const response = await blogRequest('listTags', {path:{level:2}});
+        return response.data.data.map((item) => ({
             key: item.tagKey,
             title: item.title,
             level: item.level,
             color: item.color,
-            fatherTag: item.fatherTag
+            fatherTag: item.fatherTag || ''
         }));
     } catch (error) {
         console.error("Error fetching tag two data:", error);
@@ -66,11 +49,7 @@ async function getTagTwo() {
 }
 // 新增二级标签
 async function addTagTwo(newTag: addNewTagTwo){
-    return http({
-        url: '/api/protected/tagtwo',
-        method: 'POST',
-        data: newTag
-    })
+    return blogRequest('createTag', {path:{level:2}, body:newTag})
 }
 // 建立标签嵌套树
 function buildTagTree(tagOneData: TagLevelOne[],tagTwoData: TagLevelTwo[]){
@@ -86,12 +65,11 @@ async function initTree(){
     return buildTagTree(tagOneData,tagTwoData)
 }
 // 删除标签
-function delTag(selectedKeys: React.Key[]) {
-    return http({
-        url: '/api/protected/tag',
-        method: 'DELETE',
-        data: selectedKeys
-    })
+function delTag(selectedKeys: React.Key[], roots: TagLevelOne[]) {
+    const selected = new Set(selectedKeys.map(Number));
+    const levelOne = roots.filter(tag => selected.has(tag.key)).map(tag => tag.key);
+    const levelTwo = roots.flatMap(tag => tag.children).filter(tag => selected.has(tag.key)).map(tag => tag.key);
+    return blogRequest('deleteTags', {body:{levelOne,levelTwo}})
 }
 
 function renderNoteTags(noteTags: number[] = [], tagList: RenderTagNode[] = []){

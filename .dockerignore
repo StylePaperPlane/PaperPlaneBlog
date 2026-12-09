@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/target
+**/dist
+**/pgdata
+**/data
+**/upload-dir
+**/.env*
+server-backups
+**/test-results

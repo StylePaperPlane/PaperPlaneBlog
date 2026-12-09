@@ -7,6 +7,7 @@ pub mod ingest;
 pub mod media_format;
 pub mod persistence;
 pub mod playback;
+pub mod risk;
 pub mod storage;
 
 pub use config::Settings;

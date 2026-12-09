@@ -1,22 +1,17 @@
+import type {Tag as ApiTag} from '../features/blog-api/types';
 import {TreeDataNode} from "antd";
 
 type Color = {
     toHexString: () => string
 }
-export interface TagLevelOne extends TreeDataNode{
-    key: number,
-    color: string
-    level: number
-    title: string
+export interface TagLevelOne extends Omit<TreeDataNode, 'title'>, Omit<ApiTag, 'tagKey' | 'fatherTag'>{
+    key: number;
     children: TagLevelTwo[]
 }
 
 //二级标签
-export interface TagLevelTwo {
+export interface TagLevelTwo extends Omit<ApiTag, 'tagKey' | 'fatherTag'> {
     key: number;
-    level: number;
-    title: string;
-    color: string;
     fatherTag: string;
 }
 

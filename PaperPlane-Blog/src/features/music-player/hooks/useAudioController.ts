@@ -1,6 +1,7 @@
 import {RefObject, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import type {MusicTrack} from "../../../interface/MusicType";
-import {resolveMusicUrl} from "../../../utils/musicUrl";
+import {prepareTrackPlayback} from "../../secure-media/playback/preparePlayback";
+import {recordMusicPlay} from "../../analytics/record";
 import {describeMediaError, describePlayError, describeSourceError} from "../lib/mediaError";
 import {AudioSourceError, type AudioController, type AudioSourceResolver, type PlayerNotice, type PreparedAudioSource} from "../model/types";
 
@@ -12,6 +13,7 @@ interface UseAudioControllerOptions {
 }
 
 export const useAudioController = ({playlist, volume, playerRootRef, prepareSource}: UseAudioControllerOptions): AudioController => {
+    const [sourceAttempt, setSourceAttempt] = useState(0);
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const playlistRef = useRef(playlist);
     const currentTrackKeyRef = useRef<number | null>(playlist[0]?.musicKey ?? null);
@@ -21,6 +23,8 @@ export const useAudioController = ({playlist, volume, playerRootRef, prepareSour
     const trackFailureRef = useRef<(error: unknown) => void>(() => undefined);
     const sourceReadyRef = useRef(false);
     const activeSourceRef = useRef<PreparedAudioSource | null>(null);
+    const seekQueue = useRef(Promise.resolve());
+    const latestSeek = useRef(0);
     const startSourceRef = useRef<() => void>(() => undefined);
     const [currentTrackKey, setCurrentTrackKeyState] = useState<number | null>(playlist[0]?.musicKey ?? null);
     const [playing, setPlaying] = useState(false);
@@ -68,6 +72,10 @@ export const useAudioController = ({playlist, volume, playerRootRef, prepareSour
         if (!skippable) {
             playIntentRef.current = false;
             audioRef.current?.pause();
+            activeSourceRef.current?.release();
+            activeSourceRef.current = null;
+            sourceReadyRef.current = false;
+            startSourceRef.current = () => setSourceAttempt(value => value + 1);
             setNotice({kind: 'error', text: message});
             return;
         }
@@ -134,6 +142,7 @@ export const useAudioController = ({playlist, volume, playerRootRef, prepareSour
 
     useEffect(() => {
         const audio = new Audio();
+        let recordedLease: string | undefined;
         audio.preload = 'metadata';
         audioRef.current = audio;
 
@@ -143,6 +152,12 @@ export const useAudioController = ({playlist, volume, playerRootRef, prepareSour
             if (playIntentRef.current) nextRef.current();
         };
         const handlePlay = () => setPlaying(true);
+        const handlePlaying = () => {
+            const lease = activeSourceRef.current?.leaseId;
+            if (!lease || lease === recordedLease || !sourceReadyRef.current) return;
+            recordedLease = lease;
+            recordMusicPlay(lease);
+        };
         const handlePause = () => setPlaying(false);
         const handleError = () => trackFailureRef.current(new AudioSourceError(describeMediaError(audio.error), true));
 
@@ -151,6 +166,7 @@ export const useAudioController = ({playlist, volume, playerRootRef, prepareSour
         audio.addEventListener('durationchange', handleDuration);
         audio.addEventListener('ended', handleEnded);
         audio.addEventListener('play', handlePlay);
+        audio.addEventListener('playing', handlePlaying);
         audio.addEventListener('pause', handlePause);
         audio.addEventListener('error', handleError);
 
@@ -167,6 +183,7 @@ export const useAudioController = ({playlist, volume, playerRootRef, prepareSour
             audio.removeEventListener('durationchange', handleDuration);
             audio.removeEventListener('ended', handleEnded);
             audio.removeEventListener('play', handlePlay);
+            audio.removeEventListener('playing', handlePlaying);
             audio.removeEventListener('pause', handlePause);
             audio.removeEventListener('error', handleError);
             audioRef.current = null;
@@ -206,7 +223,7 @@ export const useAudioController = ({playlist, volume, playerRootRef, prepareSour
         setNotice(null);
 
         const resolveSource: AudioSourceResolver = prepareSource
-            ?? ((track) => Promise.resolve({url: resolveMusicUrl(track.audioUrl), release: () => undefined}));
+            ?? prepareTrackPlayback;
         const startSource = () => {
             if (sourceStarted || abortController.signal.aborted) return;
             sourceStarted = true;
@@ -219,6 +236,7 @@ export const useAudioController = ({playlist, volume, playerRootRef, prepareSour
                     }
                     activeSourceRef.current?.release();
                     activeSourceRef.current = source;
+                    source.attach?.(audio);
                     audio.src = source.url;
                     audio.load();
                     const markReady = () => {
@@ -258,7 +276,7 @@ export const useAudioController = ({playlist, volume, playerRootRef, prepareSour
                 activeSourceRef.current = null;
             }
         };
-    }, [currentTrack, prepareSource, requestPlay]);
+    }, [currentTrack, prepareSource, requestPlay, sourceAttempt]);
 
     useEffect(() => {
         if (firstInteractionConsumed || !playlist.length) return;
@@ -297,7 +315,28 @@ export const useAudioController = ({playlist, volume, playerRootRef, prepareSour
     const seek = useCallback((percentage: number) => {
         const audio = audioRef.current;
         if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
-        audio.currentTime = Math.min(audio.duration, Math.max(0, percentage / 100 * audio.duration));
+        const target = Math.min(audio.duration - 0.01, Math.max(0, percentage / 100 * audio.duration));
+        const source = activeSourceRef.current;
+        const seekSource = source?.seek;
+        if (seekSource) {
+            const request = ++latestSeek.current;
+            const operation = seekQueue.current.then(async () => {
+                if (request !== latestSeek.current || activeSourceRef.current !== source) return;
+                try {
+                    const position = await seekSource(target);
+                    if (activeSourceRef.current === source) {
+                        audio.currentTime = position;
+                        setCurrentTime(position);
+                    }
+                } catch (error) {
+                    if (activeSourceRef.current === source) trackFailureRef.current(error);
+                }
+            });
+            seekQueue.current = operation;
+            return operation;
+        }
+        audio.currentTime = target;
+        setCurrentTime(target);
     }, []);
 
     return {

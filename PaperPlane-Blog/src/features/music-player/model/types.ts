@@ -14,9 +14,12 @@ export interface PlayerNotice {
 
 export interface PreparedAudioSource {
     url: string;
+    leaseId?: string;
     ready?: Promise<void>;
     completed?: Promise<void>;
     release: () => void;
+    attach?: (audio: HTMLAudioElement) => void;
+    seek?: (seconds: number) => Promise<number>;
 }
 
 export class AudioSourceError extends Error {
@@ -47,5 +50,5 @@ export interface AudioController {
     next: () => void;
     previous: () => void;
     selectTrack: (musicKey: number) => void;
-    seek: (percentage: number) => void;
+    seek: (percentage: number) => void | Promise<void>;
 }

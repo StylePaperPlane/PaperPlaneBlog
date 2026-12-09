@@ -1,14 +1,16 @@
-FROM rust:1.96-bookworm AS build
+FROM rust:1.96.1-bookworm AS build
 WORKDIR /build
-COPY Cargo.toml Cargo.lock ./
+COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY src ./src
 COPY migrations ./migrations
 COPY contracts ./contracts
 RUN cargo build --release --locked --bins
 
 FROM debian:bookworm-slim
+ARG COMMIT_SHA
+LABEL org.opencontainers.image.revision=${COMMIT_SHA}
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --uid 10001 --create-home media
 WORKDIR /app

@@ -10,7 +10,7 @@ import 'bytemd/dist/index.css'
 import zhCN from 'bytemd/locales/zh_Hans.json'
 import 'github-markdown-css/github-markdown-dark.css'
 import './index.css'
-import http from "../../apis/axios.tsx";
+import {uploadImages} from '../../apis/ImageMethods';
 import {message} from "antd";
 
 const plugins = [
@@ -34,11 +34,7 @@ const Editor_ = ({ setNoteContent, noteContent }: Editor_Props) => {
         try {
             const formData = new FormData();
             formData.append('file', files[0]);
-            const response = await http({
-                url: '/api/protected/upload',
-                method: 'POST',
-                data: formData
-            });
+            const response = await uploadImages(formData);
 
             if (response.status === 200) {
                 message.success("添加成功");

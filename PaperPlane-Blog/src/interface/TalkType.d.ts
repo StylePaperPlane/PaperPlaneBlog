@@ -1,13 +1,1 @@
-export interface Talk{
-    talkKey: number;
-    talkTitle: string,
-    content: string,
-    createTime: Date
-    updateTime: Date
-}
-
-export interface updateTalk{
-    content: string
-    updateTime: string
-    talkTitle: string
-}
+export type {Talk, SaveTalkRequest as updateTalk} from '../features/blog-api/types';

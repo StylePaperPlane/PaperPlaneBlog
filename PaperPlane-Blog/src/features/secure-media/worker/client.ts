@@ -1,87 +1,54 @@
 import workerUrl from './secureMediaWorker.ts?worker&url';
-import type {IssuedTrackKey, SecureTrackDescriptor} from '../model/types';
-import type {RegisterMediaAssetMessage, WorkerAcknowledgement} from './protocol';
+import type {MediaManifest} from '../model/types';
+import type {SecureMediaWorkerMessage, WorkerAcknowledgement, SegmentKeyRequest, SegmentKeyResponse} from './protocol';
 import {SecureMediaSessionError} from '../model/errors';
 import {waitForServiceWorkerController} from './waitForController';
 
-let controllerPromise: Promise<ServiceWorker> | null = null;
-
-export async function registerMediaAsset(
-    descriptor: SecureTrackDescriptor,
-    details: IssuedTrackKey,
-    key: CryptoKey,
-    signal: AbortSignal,
-): Promise<{url: string; release: () => void}> {
-    const controller = await getController(signal);
-    const message: RegisterMediaAssetMessage = {type: 'register-media-asset', descriptor, details, key};
-    await sendWithAcknowledgement(controller, message, signal);
+let pending: Promise<ServiceWorker> | undefined;
+async function getController(): Promise<ServiceWorker> {
+    if (!('serviceWorker' in navigator)) throw new SecureMediaSessionError('当前浏览器不支持安全媒体组件');
+    pending ??= (async () => {
+        const script = new URL(import.meta.env.DEV ? '/__secure-media-worker.js' : workerUrl, location.href).href;
+        const registration = await navigator.serviceWorker.register(script, {scope: '/', type: 'classic'});
+        await navigator.serviceWorker.ready;
+        if (navigator.serviceWorker.controller?.scriptURL === script) return navigator.serviceWorker.controller;
+        const result = waitForServiceWorkerController(navigator.serviceWorker, 15_000, controller => controller.scriptURL === script);
+        registration.active?.postMessage({type: 'claim-media-clients'});
+        return result;
+    })().catch(error => {pending = undefined; throw error;});
+    return pending;
+}
+export async function registerMediaLease(leaseId: string, manifest: MediaManifest, baseUrl: string, validForMs: number, signal: AbortSignal, key: (index: number, signal: AbortSignal) => Promise<CryptoKey>) {
+    const worker = await getController();
+    if (signal.aborted) throw signal.reason;
+    const listener = (event: MessageEvent<SegmentKeyRequest>) => {
+        if (event.source !== worker || event.data?.type !== 'media-segment-key' || event.data.leaseId !== leaseId) return;
+        const port = event.ports[0];
+        if (!port) return;
+        const request = new AbortController();
+        const cancel = () => request.abort(new DOMException('播放请求已取消', 'AbortError'));
+        port.onmessage = cancel;
+        signal.addEventListener('abort', cancel, {once: true});
+        void key(event.data.index, request.signal).then(key => port.postMessage({ok: true, key} satisfies SegmentKeyResponse), error => port.postMessage({ok: false, error: error instanceof Error ? error.message : '分段授权失败'} satisfies SegmentKeyResponse)).finally(() => {signal.removeEventListener('abort', cancel); port.close();});
+    };
+    navigator.serviceWorker.addEventListener('message', listener);
+    try {await acknowledge(worker, {type: 'register-media-lease', leaseId, manifest, baseUrl, validForMs}, signal);} catch (error) {
+        navigator.serviceWorker.removeEventListener('message', listener); throw error;
+    }
     return {
-        url: `/__media/${descriptor.assetId}.${descriptor.audioFormat}`,
-        release: () => controller.postMessage({type: 'release-media-asset', assetId: descriptor.assetId}),
+        segmentUrl: (index: number) => `/__media/${leaseId}/${index}.mp4`,
+        renew: (validForMs: number) => worker.postMessage({type: 'renew-media-lease', leaseId, validForMs} satisfies SecureMediaWorkerMessage),
+        release: () => {navigator.serviceWorker.removeEventListener('message', listener); worker.postMessage({type: 'release-media-lease', leaseId} satisfies SecureMediaWorkerMessage);},
     };
 }
-
-async function getController(signal: AbortSignal): Promise<ServiceWorker> {
-    if (!('serviceWorker' in navigator)) {
-        throw new SecureMediaSessionError('当前浏览器不支持安全媒体组件');
-    }
-    controllerPromise ??= installAndClaimWorker().catch(error => {
-        controllerPromise = null;
-        throw error;
-    });
-    return abortable(controllerPromise, signal);
-}
-
-async function installAndClaimWorker(): Promise<ServiceWorker> {
-    try {
-        const registration = await navigator.serviceWorker.register(workerUrl, {scope: '/', type: 'module'});
-        await navigator.serviceWorker.ready;
-        if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
-
-        const controllerPromise = waitForServiceWorkerController(navigator.serviceWorker);
-        registration.active?.postMessage({type: 'claim-media-clients'});
-        return await controllerPromise;
-    } catch (error) {
-        if (error instanceof SecureMediaSessionError) throw error;
-        throw new SecureMediaSessionError(
-            error instanceof Error && error.message
-                ? error.message
-                : '安全媒体组件启动失败，请重试',
-        );
-    }
-}
-
-function sendWithAcknowledgement(
-    controller: ServiceWorker,
-    message: RegisterMediaAssetMessage,
-    signal: AbortSignal,
-): Promise<void> {
+function acknowledge(worker: ServiceWorker, message: SecureMediaWorkerMessage, signal: AbortSignal): Promise<void> {
     return new Promise((resolve, reject) => {
         const channel = new MessageChannel();
-        const onAbort = () => finish(() => reject(signal.reason ?? new DOMException('安全媒体注册已中止', 'AbortError')));
-        const finish = (settle: () => void) => {
-            signal.removeEventListener('abort', onAbort);
-            channel.port1.close();
-            settle();
-        };
-        channel.port1.onmessage = (event: MessageEvent<WorkerAcknowledgement>) => {
-            if (event.data.ok) finish(resolve);
-            else finish(() => reject(new Error(event.data.error || '安全媒体注册失败')));
-        };
-        signal.addEventListener('abort', onAbort, {once: true});
-        if (signal.aborted) {
-            onAbort();
-            return;
-        }
-        controller.postMessage(message, [channel.port2]);
-    });
-}
-
-function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
-    if (signal.aborted) return Promise.reject(signal.reason ?? new DOMException('操作已中止', 'AbortError'));
-    return new Promise((resolve, reject) => {
-        const onAbort = () => reject(signal.reason ?? new DOMException('操作已中止', 'AbortError'));
-        signal.addEventListener('abort', onAbort, {once: true});
-        void promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+        const finish = (error?: unknown) => {clearTimeout(timer); signal.removeEventListener('abort', abort); channel.port1.close(); if (error) reject(error); else resolve();};
+        const abort = () => finish(signal.reason ?? new DOMException('已取消', 'AbortError'));
+        const timer = setTimeout(() => finish(new Error('媒体组件响应超时')), 10_000);
+        channel.port1.onmessage = (event: MessageEvent<WorkerAcknowledgement>) => finish(event.data.ok ? undefined : new Error(event.data.error));
+        signal.addEventListener('abort', abort, {once: true});
+        if (signal.aborted) abort(); else worker.postMessage(message, [channel.port2]);
     });
 }

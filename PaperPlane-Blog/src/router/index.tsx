@@ -7,6 +7,7 @@ import { AuthRouter } from "../components/AuthRouter.tsx";
 const App = lazy(() => import("../App.tsx"));
 const Login = lazy(() => import("../pages/Login"));
 const Dashboard = lazy(() => import("../pages/Dashboard"));
+const Analytics = lazy(() => import("../pages/Dashboard/Analytics"));
 const Notes = lazy(() => import("../pages/Dashboard/Notes"));
 const Comments = lazy(() => import("../pages/Dashboard/Talks"));
 const Albums = lazy(() => import("../pages/Dashboard/Albums"));
@@ -21,6 +22,7 @@ const ContentHome = lazy(() => import("../frontHome/Content/ContentHome"));
 const AboutMe = lazy(() => import("../frontHome/Content/AboutMe"));
 const FriendList = lazy(() => import("../frontHome/Content/FriendList"));
 const Talk = lazy(() => import("../frontHome/Content/Talk"));
+const Categories = lazy(() => import("../frontHome/Content/Categories"));
 const Times = lazy(() => import("../frontHome/Content/Times"));
 const NotFound = lazy(() => import("../components/NotFound"));
 const ReadArticle = lazy(() => import("../frontHome/Content/ReadArticle"));
@@ -57,6 +59,10 @@ const router = createBrowserRouter([
                 element: withSuspense(<Times />)
             },
             {
+                path: 'categories/:id',
+                element: withSuspense(<Categories />)
+            },
+            {
                 path: 'article/:id',
                 element: withSuspense(<ReadArticle />)
             }
@@ -72,7 +78,11 @@ const router = createBrowserRouter([
         children: [
             {
                 index: true,
-                element: <Navigate to="notes" replace />
+                element: <Navigate to="analytics" replace />
+            },
+            {
+                path: 'analytics',
+                element: withSuspense(<Analytics />)
             },
             {
                 path: 'notes',

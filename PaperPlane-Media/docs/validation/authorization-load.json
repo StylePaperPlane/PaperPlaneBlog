@@ -1,0 +1,81 @@
+{
+  "environment": {
+    "date": "2026-10-18",
+    "host": "Windows / Docker Desktop Linux x86_64",
+    "cpus": 20,
+    "dockerMemoryBytes": 33490108416,
+    "postgres": "16",
+    "rust": "1.96.1",
+    "node": "24.22.0",
+    "ffmpeg": "5.1.9",
+    "build": "Rust debug",
+    "path": "loopback Vite proxy to isolated Rust; no Cloudflare/TLS",
+    "memory": {
+      "processRssBeforeKiB": 37612,
+      "processRssAfterKiB": 38236,
+      "kind": "point samples, not peak"
+    }
+  },
+  "defaultRules": {
+    "started": "2026-10-17T16:55:17.387Z",
+    "finished": "2026-10-17T16:55:19.773Z",
+    "admission": "default risk rules",
+    "sessions": 100,
+    "latency": {
+      "session": {
+        "requests": 100,
+        "p50": 675.5504589999999,
+        "p95": 1304.257819,
+        "p99": 1378.1854879999999
+      },
+      "lease": {
+        "requests": 30,
+        "p50": 1090.395026,
+        "p95": 1166.348201,
+        "p99": 1171.727693
+      },
+      "keys": {
+        "requests": 30,
+        "p50": 93.75364499999978,
+        "p95": 120.83802999999989,
+        "p99": 132.5101749999999
+      }
+    },
+    "reasons": {
+      "allowed": 90,
+      "ip_device_burst": 70
+    },
+    "clientRssBytes": 95948800
+  },
+  "admittedFixtures": {
+    "started": "2026-10-17T16:55:00.657Z",
+    "finished": "2026-10-17T16:55:03.698Z",
+    "admission": "isolated administrator fixture admission",
+    "sessions": 100,
+    "latency": {
+      "session": {
+        "requests": 100,
+        "p50": 854.0031859999999,
+        "p95": 1480.6534619999998,
+        "p99": 1566.6412529999998
+      },
+      "lease": {
+        "requests": 100,
+        "p50": 193.185794,
+        "p95": 235.08673700000008,
+        "p99": 254.903233
+      },
+      "keys": {
+        "requests": 100,
+        "p50": 254.47768299999962,
+        "p95": 279.293318,
+        "p99": 284.1127059999999
+      }
+    },
+    "reasons": {
+      "ip_device_burst": 100,
+      "allowed": 200
+    },
+    "clientRssBytes": 113278976
+  }
+}

@@ -1,6 +1,12 @@
 use serde::{Deserialize, Serialize};
+mod ppm2;
+pub use ppm2::*;
+mod mp4;
+pub use mp4::{AudioPacket, AudioStream, Probe, SkipSamples, index_fragments};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type, utoipa::ToSchema,
+)]
 #[serde(rename_all = "lowercase")]
 #[sqlx(type_name = "text", rename_all = "lowercase")]
 pub enum AudioFormat {

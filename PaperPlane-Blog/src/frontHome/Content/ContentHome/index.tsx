@@ -1,10 +1,13 @@
+import {toNoteView} from '../../../features/blog-api/noteView';
 import './index.sass'
+import {usePagedFeed} from '../../../features/pagination/usePagedFeed';
+import LoadMore from '../../../features/pagination/LoadMore';
 import {Avatar} from "antd";
 import {useEffect, useState} from "react";
 import {useSelector} from "react-redux";
 import UserState from "../../../interface/UserState";
 import {motion} from 'framer-motion';
-import {formatNote, NoteType} from "../../../interface/NoteType";
+import {NoteType} from "../../../interface/NoteType";
 import {categoryList} from "../../../store/components/categories.tsx";
 import type {RootState} from "../../../store";
 import Article from "./Article.tsx";
@@ -16,23 +19,21 @@ import {renderNoteTags} from "../../../apis/TagMethods.tsx";
 import HeroIdentity from './HeroIdentity';
 import {useHeroRevealMotion} from './useHeroRevealMotion';
 
-const parseNoteTags = (noteTags?: string) => (
-    noteTags
-        ? noteTags.split(',').map(tag => parseInt(tag, 10)).filter(tag => Number.isFinite(tag))
-        : []
-);
+
+async function loadHomePage(page: number, signal: AbortSignal) {
+    const res = await getNotePage({page, pageSize: 6}, signal);
+    return {...res.data, data: res.data.data.map(toNoteView)};
+}
 
 const ContentHome = () => {
     const [currentTop,setCurrentTop] = useState(0)
-    const [currentPage,setCurrentPage] = useState(1)
-    const [hasMoreArticles, setHasMoreArticles] = useState(true);
-    const [loading, setLoading] = useState(false);
+    const feed = usePagedFeed(loadHomePage);
     const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight);
     const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
     const avatar = useSelector((state:{user:UserState}) => state.user.avatar)
     const name = useSelector((state:{user:UserState}) => state.user.name)
     const navigate = useNavigate()
-    const [otherArticles,setOtherArticles] = useState<NoteType[]>([])
+    const otherArticles = feed.items;
     const [topArticles,setTopArticles] = useState<NoteType[]>([])
     const Categories = useSelector((state: { categories: categoryList }) => state.categories.categories);
     const tagList = useSelector((state: RootState) => state.tags.tag)
@@ -63,30 +64,9 @@ const ContentHome = () => {
     },[topArticles.length])
 
     useEffect(() => {
-        getNotePage({
-            page: 1,
-            pageSize: 6
-        }).then(res => {
-            setOtherArticles(res.data.data.map((item: formatNote) => {
-                return {
-                    ...item,
-                    key: item.noteKey,
-                    noteTags: parseNoteTags(item.noteTags),
-                }
-            }))
-        })
-    }, []);
-
-    useEffect(() => {
-        getTopNotes().then(res => {
-            setTopArticles(res.data.data.map((item: formatNote) => {
-                return {
-                    ...item,
-                    key: item.noteKey,
-                    noteTags: parseNoteTags(item.noteTags),
-                }
-            }))
-        })
+        getTopNotes({pageSize: 6}).then(res => {
+            setTopArticles(res.data.data.map(toNoteView))
+        }).catch(() => setTopArticles([]))
     }, []);
     const handleScrollDown = () => {
         window.scrollTo({
@@ -94,32 +74,6 @@ const ContentHome = () => {
             behavior: 'smooth'
         });
     }
-    const getMore = () => {
-        setLoading(true)
-        getNotePage({
-            page: currentPage + 1,
-            pageSize: 6
-        }).then(res => {
-            if (res.data.data.length === 0) {
-                setHasMoreArticles(false);
-            } else {
-                setCurrentPage(currentPage + 1);
-                setOtherArticles(prevArticles => [
-                    ...prevArticles,
-                    ...res.data.data.map((item: formatNote) => ({
-                        ...item,
-                        key: item.noteKey,
-                        noteTags: parseNoteTags(item.noteTags),
-                    }))
-                ]);
-                if(res.data.data.length < 6)
-                    setHasMoreArticles(false)
-            }
-        }).finally(() => {
-            setLoading(false);
-        });
-    };
-
     const groupedArticles = otherArticles.reduce((groups, article) => {
         const month = dayjs(article.publishTime || article.createTime).format('YYYY 年 MM 月');
         if (!groups[month]) {
@@ -129,7 +83,7 @@ const ContentHome = () => {
         return groups;
     }, {} as Record<string, NoteType[]>);
 
-    return <div className="HomeRevealShell">
+    return <div className="HomeRevealShell" data-feed-viewport>
         <motion.div
             className="SelfDescription"
             style={heroMaskStyle}
@@ -170,7 +124,7 @@ const ContentHome = () => {
                         </div>
                     </div>
                     <div className="topContent">
-                        <h4># {Categories.find(item => item.categoryKey === topArticles[currentTop]?.noteCategory)?.categoryTitle}</h4>
+                        <h4># {Categories.find(item => item.categoryKey === Number(topArticles[currentTop]?.noteCategory))?.categoryTitle}</h4>
                         <h3 className="contentTitle">{topArticles[currentTop]?.noteTitle}</h3>
                         <p> {topArticles[currentTop]?.description}</p>
                         <div className='tags' style={{ width: '100%', marginTop: '10px' }}>
@@ -202,19 +156,8 @@ const ContentHome = () => {
                         </section>
                     ))}
                 </div>
-                {loading ? (
-                    <div className="loadingio-spinner-spinner-69tfms83mg9">
-                        <div className="ldio-se504dvlmh">
-                            <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
-                        </div>
-                    </div>
-                ) : (
-                    <div>
-                        {hasMoreArticles ? (
-                            <div className='allContent more' style={{ padding: '20px 50px 20px 50px', borderRadius: 20, fontSize: 20 }} onClick={getMore}>More</div>
-                        ) : null}
-                    </div>
-                )}
+                <LoadMore {...feed} onMore={feed.loadMore}/>
+
             </div>
         </motion.div>
         <div className="HomeRevealScrollSpace"></div>

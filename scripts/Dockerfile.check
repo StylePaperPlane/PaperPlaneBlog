@@ -1,0 +1,16 @@
+FROM node:24.22.0-bookworm AS node
+FROM maven:3.9.5-eclipse-temurin-17 AS java
+FROM rust:1.96.1-bookworm
+COPY --from=node /usr/local /opt/node
+COPY --from=java /opt/java/openjdk /opt/java/openjdk
+ENV PATH="/opt/node/bin:/opt/java/openjdk/bin:${PATH}" JAVA_HOME=/opt/java/openjdk
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+    && printf 'Acquire::Retries "5";\nAcquire::https::Timeout "20";\nAcquire::http::Timeout "20";\nAPT::Update::Error-Mode "any";\n' > /etc/apt/apt.conf.d/99paperplane-check \
+    && apt-get update -qq && apt-get install -y --no-install-recommends ffmpeg pulseaudio \
+    && rm -rf /var/lib/apt/lists/* \
+    && rustup component add rustfmt clippy
+RUN npx --yes --package=@playwright/test@1.58.2 playwright install-deps chromium firefox webkit \
+    && rm -rf /var/lib/apt/lists/*
+ENV CHECK_BROWSER_DEPS_READY=true
+WORKDIR /repo
+CMD ["node", "scripts/check.mjs"]

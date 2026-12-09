@@ -1,55 +1,2600 @@
 {
   "openapi": "3.1.0",
-  "info": {"title": "PaperPlane Media API", "version": "1.0.0"},
-  "servers": [{"url": "https://media.paperplane.codes"}],
-  "paths": {
-    "/health": {"get": {"operationId": "health", "responses": {"200": {"description": "Healthy"}}}},
-    "/v1/catalog": {"get": {"operationId": "getPublicCatalog", "responses": {"200": {"description": "Enabled tracks and non-empty playlists", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PublicCatalogResponse"}}}}}}},
-    "/v1/playback/sessions": {"post": {"operationId": "createPlaybackSession", "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreatePlaybackSession"}}}}, "responses": {"200": {"description": "Session created", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PlaybackSessionResponse"}}}}, "429": {"$ref": "#/components/responses/TooManyRequests"}}}},
-    "/v1/playback/tracks/{assetId}/key": {"post": {"operationId": "issueTrackKey", "parameters": [{"name": "assetId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}, {"name": "X-Media-Fingerprint", "in": "header", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"description": "Wrapped content key", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssuedKeyResponse"}}}}, "429": {"$ref": "#/components/responses/TooManyRequests"}}}},
-    "/v1/admin/tracks": {
-      "get": {"operationId": "listAdminTracks", "responses": {"200": {"description": "All tracks", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminTrackList"}}}}}},
-      "post": {"operationId": "uploadTrack", "requestBody": {"required": true, "content": {"multipart/form-data": {"schema": {"type": "object", "required": ["archive", "title", "artist"], "properties": {"archive": {"type": "string", "format": "binary"}, "title": {"type": "string"}, "artist": {"type": "string"}, "sortOrder": {"type": "integer"}, "enabled": {"type": "boolean"}}}}}}, "responses": {"201": {"description": "Track published", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminTrackResponse"}}}}, "413": {"description": "Archive too large"}, "429": {"$ref": "#/components/responses/TooManyRequests"}}},
-      "delete": {"operationId": "deleteTracks", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["ids"], "properties": {"ids": {"type": "array", "items": {"type": "integer", "format": "int64"}}}}}}}, "responses": {"200": {"description": "Tracks deleted"}}}
+  "info": {
+    "title": "PaperPlane Media API",
+    "description": "",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
     },
-    "/v1/admin/tracks/{id}": {"patch": {"operationId": "patchTrack", "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TrackPatch"}}}}, "responses": {"200": {"description": "Track updated", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminTrackResponse"}}}}}}},
-    "/v1/admin/playlists": {
-      "get": {"operationId": "listAdminPlaylists", "responses": {"200": {"description": "All playlists", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminPlaylistList"}}}}}},
-      "post": {"operationId": "createPlaylist", "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PlaylistNameRequest"}}}}, "responses": {"201": {"description": "Playlist created", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminPlaylistResponse"}}}}, "409": {"description": "Playlist name already exists"}}}
-    },
-    "/v1/admin/playlists/{id}": {
-      "patch": {"operationId": "renamePlaylist", "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PlaylistNameRequest"}}}}, "responses": {"200": {"description": "Playlist renamed", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminPlaylistResponse"}}}}, "404": {"description": "Playlist not found"}}},
-      "delete": {"operationId": "deletePlaylist", "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}], "responses": {"200": {"description": "Playlist deleted", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DeletePlaylistResponse"}}}}, "404": {"description": "Playlist not found"}}}
-    },
-    "/v1/admin/playlists/{id}/tracks": {
-      "put": {"operationId": "replacePlaylistTracks", "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReplacePlaylistTracksRequest"}}}}, "responses": {"200": {"description": "Playlist membership replaced", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminPlaylistResponse"}}}}, "404": {"description": "Playlist not found"}, "422": {"description": "Unknown track id"}}}
-    },
-    "/assets/{sha256}.ppm": {"get": {"operationId": "getEncryptedAsset", "parameters": [{"name": "sha256", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "Range", "in": "header", "schema": {"type": "string"}}], "responses": {"200": {"description": "Full PPM1 object"}, "206": {"description": "PPM1 byte range"}}}}
+    "version": "2.0.0"
   },
-  "components": {"responses": {
-    "TooManyRequests": {"description": "Rate limit exceeded", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}
-  }, "schemas": {
-    "CreatePlaybackSession": {"type": "object", "required": ["fingerprintSha256", "fingerprintVersion", "devicePublicKey"], "properties": {"fingerprintSha256": {"type": "string"}, "fingerprintVersion": {"type": "integer"}, "devicePublicKey": {"type": "object", "required": ["kty", "alg", "n", "e"], "properties": {"kty": {"const": "RSA"}, "alg": {"const": "RSA-OAEP-256"}, "n": {"type": "string"}, "e": {"type": "string"}}}}},
-    "PublicTrack": {"type": "object", "required": ["musicKey", "assetId", "title", "artist", "audioFormat", "plaintextSize", "chunkSize", "chunkCount", "cipherUrl"], "properties": {"musicKey": {"type": "integer", "format": "int64"}, "assetId": {"type": "string", "format": "uuid"}, "title": {"type": "string"}, "artist": {"type": "string"}, "audioFormat": {"$ref": "#/components/schemas/AudioFormat"}, "coverUrl": {"type": ["string", "null"]}, "lyricUrl": {"type": ["string", "null"]}, "plaintextSize": {"type": "integer", "format": "int64"}, "chunkSize": {"type": "integer"}, "chunkCount": {"type": "integer"}, "cipherUrl": {"type": "string"}}},
-    "PublicPlaylist": {"type": "object", "required": ["playlistId", "name", "trackIds"], "properties": {"playlistId": {"type": "integer", "format": "int64"}, "name": {"type": "string"}, "trackIds": {"type": "array", "items": {"type": "integer", "format": "int64"}}}},
-    "PublicCatalog": {"type": "object", "required": ["tracks", "playlists"], "properties": {"tracks": {"type": "array", "items": {"$ref": "#/components/schemas/PublicTrack"}}, "playlists": {"type": "array", "items": {"$ref": "#/components/schemas/PublicPlaylist"}}}},
-    "PublicCatalogResponse": {"type": "object", "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/PublicCatalog"}}},
-    "PlaybackSession": {"type": "object", "required": ["expiresAt"], "properties": {"expiresAt": {"type": "string", "format": "date-time"}}},
-    "PlaybackSessionResponse": {"type": "object", "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/PlaybackSession"}}},
-    "IssuedKey": {"type": "object", "required": ["assetId", "wrappedKey", "algorithm", "expiresAt", "plaintextSize", "chunkSize", "chunkCount", "noncePrefix", "cipherSha256", "audioFormat"], "properties": {"assetId": {"type": "string", "format": "uuid"}, "wrappedKey": {"type": "string"}, "algorithm": {"const": "RSA-OAEP-256"}, "expiresAt": {"type": "string", "format": "date-time"}, "plaintextSize": {"type": "integer", "format": "int64"}, "chunkSize": {"type": "integer"}, "chunkCount": {"type": "integer"}, "noncePrefix": {"type": "string"}, "cipherSha256": {"type": "string"}, "audioFormat": {"$ref": "#/components/schemas/AudioFormat"}}},
-    "IssuedKeyResponse": {"type": "object", "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/IssuedKey"}}},
-    "AdminTrack": {"type": "object", "required": ["musicKey", "assetId", "title", "artist", "audioFormat", "sortOrder", "enabled", "createdAt", "updatedAt"], "properties": {"musicKey": {"type": "integer", "format": "int64"}, "assetId": {"type": "string", "format": "uuid"}, "title": {"type": "string"}, "artist": {"type": "string"}, "audioFormat": {"$ref": "#/components/schemas/AudioFormat"}, "coverPath": {"type": ["string", "null"]}, "lyricPath": {"type": ["string", "null"]}, "sortOrder": {"type": "integer"}, "enabled": {"type": "boolean"}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}}},
-    "AudioFormat": {"type": "string", "enum": ["mp3", "flac"]},
-    "AdminTrackList": {"type": "object", "required": ["data"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/AdminTrack"}}}},
-    "AdminTrackResponse": {"type": "object", "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/AdminTrack"}}},
-    "AdminPlaylist": {"type": "object", "required": ["playlistId", "name", "trackIds", "createdAt", "updatedAt"], "properties": {"playlistId": {"type": "integer", "format": "int64"}, "name": {"type": "string"}, "trackIds": {"type": "array", "items": {"type": "integer", "format": "int64"}}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}}},
-    "AdminPlaylistList": {"type": "object", "required": ["data"], "properties": {"data": {"type": "array", "items": {"$ref": "#/components/schemas/AdminPlaylist"}}}},
-    "AdminPlaylistResponse": {"type": "object", "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/AdminPlaylist"}}},
-    "PlaylistNameRequest": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 60}}},
-    "ReplacePlaylistTracksRequest": {"type": "object", "required": ["trackIds"], "properties": {"trackIds": {"type": "array", "uniqueItems": true, "items": {"type": "integer", "format": "int64"}}}},
-    "DeletePlaylistResult": {"type": "object", "required": ["deleted"], "properties": {"deleted": {"type": "boolean"}}},
-    "DeletePlaylistResponse": {"type": "object", "required": ["data"], "properties": {"data": {"$ref": "#/components/schemas/DeletePlaylistResult"}}},
-    "TrackPatch": {"type": "object", "properties": {"title": {"type": "string"}, "artist": {"type": "string"}, "sortOrder": {"type": "integer"}, "enabled": {"type": "boolean"}}},
-    "Problem": {"type": "object", "required": ["type", "title", "status", "detail"], "properties": {"type": {"type": "string", "format": "uri"}, "title": {"type": "string"}, "status": {"type": "integer"}, "detail": {"type": "string"}}}
-  }}
+  "paths": {
+    "/v2/admin/playlists": {
+      "get": {
+        "tags": [
+          "playlists"
+        ],
+        "operationId": "admin_playlists",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_Vec_AdminPlaylist"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "playlists"
+        ],
+        "operationId": "create_playlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_AdminPlaylist"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/admin/playlists/{playlist_id}": {
+      "delete": {
+        "tags": [
+          "playlists"
+        ],
+        "operationId": "delete_playlist",
+        "parameters": [
+          {
+            "name": "playlist_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_Value"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "playlists"
+        ],
+        "operationId": "rename_playlist",
+        "parameters": [
+          {
+            "name": "playlist_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_AdminPlaylist"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/admin/playlists/{playlist_id}/tracks": {
+      "put": {
+        "tags": [
+          "playlists"
+        ],
+        "operationId": "replace_playlist_tracks",
+        "parameters": [
+          {
+            "name": "playlist_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplacePlaylistTracksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_AdminPlaylist"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/admin/risk": {
+      "get": {
+        "tags": [
+          "playback"
+        ],
+        "operationId": "risk_snapshot",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_RiskSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/admin/risk/devices/{device}": {
+      "patch": {
+        "tags": [
+          "playback"
+        ],
+        "operationId": "set_device_block",
+        "parameters": [
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceBlock"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_Value"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/admin/risk/sessions/{id}/revoke": {
+      "post": {
+        "tags": [
+          "playback"
+        ],
+        "operationId": "revoke_session",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_Value"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/admin/tracks": {
+      "get": {
+        "tags": [
+          "handlers"
+        ],
+        "operationId": "admin_tracks",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_Vec_AdminTrack"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "handlers"
+        ],
+        "operationId": "upload_track",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadTrack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_AdminTrack"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "handlers"
+        ],
+        "operationId": "delete_tracks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteTracks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_Value"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/admin/tracks/{id}": {
+      "patch": {
+        "tags": [
+          "handlers"
+        ],
+        "operationId": "patch_track",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_AdminTrack"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/admin/tracks/{id}/rekey": {
+      "post": {
+        "tags": [
+          "handlers"
+        ],
+        "operationId": "rekey_track",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_AdminTrack"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/catalog": {
+      "get": {
+        "tags": [
+          "playlists"
+        ],
+        "operationId": "public_catalog",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_PublicCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/playback/challenges/verify": {
+      "post": {
+        "tags": [
+          "playback"
+        ],
+        "operationId": "verify_challenge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyChallenge"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_RiskDecision"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/playback/leases": {
+      "post": {
+        "tags": [
+          "playback"
+        ],
+        "operationId": "create_lease",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLease"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_PlaybackLease"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/playback/leases/{id}": {
+      "delete": {
+        "tags": [
+          "playback"
+        ],
+        "operationId": "release_lease",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_PlaybackLease"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/playback/leases/{id}/keys": {
+      "post": {
+        "tags": [
+          "playback"
+        ],
+        "operationId": "segment_keys",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentKeys"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_SegmentKeyGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/playback/leases/{id}/renew": {
+      "post": {
+        "tags": [
+          "playback"
+        ],
+        "operationId": "renew_lease",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_PlaybackLease"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/playback/leases/{id}/seek": {
+      "post": {
+        "tags": [
+          "playback"
+        ],
+        "operationId": "seek_lease",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeekLease"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_PlaybackLease"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/playback/sessions": {
+      "post": {
+        "tags": [
+          "playback"
+        ],
+        "operationId": "create_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSession"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Data_SessionCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdminPlaybackSession": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "device",
+          "revoked",
+          "expiresAt",
+          "createdAt"
+        ],
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "revoked": {
+            "type": "boolean"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AdminPlaylist": {
+        "type": "object",
+        "required": [
+          "playlistId",
+          "name",
+          "trackIds",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "playlistId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trackIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminTrack": {
+        "type": "object",
+        "required": [
+          "musicKey",
+          "assetId",
+          "title",
+          "artist",
+          "audioFormat",
+          "sortOrder",
+          "enabled",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "audioFormat": {
+            "$ref": "#/components/schemas/AudioFormat"
+          },
+          "coverPath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "lyricPath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "musicKey": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AudioFormat": {
+        "type": "string",
+        "enum": [
+          "mp3",
+          "flac"
+        ]
+      },
+      "CreateLease": {
+        "type": "object",
+        "required": [
+          "assetId"
+        ],
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateSession": {
+        "type": "object",
+        "required": [
+          "fingerprintSha256",
+          "fingerprintVersion",
+          "devicePublicKey"
+        ],
+        "properties": {
+          "devicePublicKey": {
+            "$ref": "#/components/schemas/DeviceJwk"
+          },
+          "fingerprintSha256": {
+            "type": "string"
+          },
+          "fingerprintVersion": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "Data_AdminPlaylist": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "playlistId",
+              "name",
+              "trackIds",
+              "createdAt",
+              "updatedAt"
+            ],
+            "properties": {
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "name": {
+                "type": "string"
+              },
+              "playlistId": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "trackIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      },
+      "Data_AdminTrack": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "musicKey",
+              "assetId",
+              "title",
+              "artist",
+              "audioFormat",
+              "sortOrder",
+              "enabled",
+              "createdAt",
+              "updatedAt"
+            ],
+            "properties": {
+              "artist": {
+                "type": "string"
+              },
+              "assetId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "audioFormat": {
+                "$ref": "#/components/schemas/AudioFormat"
+              },
+              "coverPath": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "lyricPath": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "musicKey": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "sortOrder": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "title": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      },
+      "Data_PlaybackLease": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "leaseId",
+              "assetId",
+              "assetVersion",
+              "expiresAt",
+              "serverTime",
+              "anchorMs",
+              "manifest"
+            ],
+            "properties": {
+              "anchorMs": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "assetId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "assetVersion": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expiresAt": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "leaseId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "manifest": {
+                "$ref": "#/components/schemas/MediaManifest"
+              },
+              "serverTime": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        }
+      },
+      "Data_PublicCatalog": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "tracks",
+              "playlists"
+            ],
+            "properties": {
+              "playlists": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PublicPlaylist"
+                }
+              },
+              "tracks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PublicTrack"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Data_RiskDecision": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "action",
+              "reason"
+            ],
+            "properties": {
+              "action": {
+                "$ref": "#/components/schemas/RiskAction"
+              },
+              "challengeId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "retryAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64"
+              }
+            }
+          }
+        }
+      },
+      "Data_RiskSnapshot": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "events",
+              "devices",
+              "sessions"
+            ],
+            "properties": {
+              "devices": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DeviceRestriction"
+                }
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RiskEvent"
+                }
+              },
+              "sessions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AdminPlaybackSession"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Data_SegmentKeyGrant": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "leaseId",
+              "assetVersion",
+              "expiresAt",
+              "serverTime",
+              "keys"
+            ],
+            "properties": {
+              "assetVersion": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expiresAt": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "keys": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WrappedSegmentKey"
+                }
+              },
+              "leaseId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "serverTime": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        }
+      },
+      "Data_SessionCreated": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "sessionId",
+              "expiresAt",
+              "decision"
+            ],
+            "properties": {
+              "decision": {
+                "$ref": "#/components/schemas/RiskDecision"
+              },
+              "expiresAt": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "sessionId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
+      },
+      "Data_Value": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {}
+        }
+      },
+      "Data_Vec_AdminPlaylist": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "playlistId",
+                "name",
+                "trackIds",
+                "createdAt",
+                "updatedAt"
+              ],
+              "properties": {
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "playlistId": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "trackIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Data_Vec_AdminTrack": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "musicKey",
+                "assetId",
+                "title",
+                "artist",
+                "audioFormat",
+                "sortOrder",
+                "enabled",
+                "createdAt",
+                "updatedAt"
+              ],
+              "properties": {
+                "artist": {
+                  "type": "string"
+                },
+                "assetId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "audioFormat": {
+                  "$ref": "#/components/schemas/AudioFormat"
+                },
+                "coverPath": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "lyricPath": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "musicKey": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "sortOrder": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "DeleteTracks": {
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "DeviceBlock": {
+        "type": "object",
+        "required": [
+          "blocked"
+        ],
+        "properties": {
+          "blocked": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeviceJwk": {
+        "type": "object",
+        "required": [
+          "kty",
+          "alg",
+          "n",
+          "e"
+        ],
+        "properties": {
+          "alg": {
+            "type": "string"
+          },
+          "e": {
+            "type": "string"
+          },
+          "kty": {
+            "type": "string"
+          },
+          "n": {
+            "type": "string"
+          }
+        }
+      },
+      "DeviceRestriction": {
+        "type": "object",
+        "required": [
+          "device",
+          "blocked",
+          "cooldownUntil",
+          "audioTokens",
+          "reason"
+        ],
+        "properties": {
+          "audioTokens": {
+            "type": "number",
+            "format": "double"
+          },
+          "blocked": {
+            "type": "boolean"
+          },
+          "cooldownUntil": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "MediaManifest": {
+        "type": "object",
+        "required": [
+          "protocol",
+          "assetId",
+          "assetVersion",
+          "audioFormat",
+          "container",
+          "durationMs",
+          "plaintextSize",
+          "sampleRate",
+          "sampleCount",
+          "primingSamples",
+          "paddingSamples",
+          "initPath",
+          "initSha256",
+          "initSize",
+          "segments"
+        ],
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assetVersion": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "audioFormat": {
+            "$ref": "#/components/schemas/AudioFormat"
+          },
+          "container": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "initPath": {
+            "type": "string"
+          },
+          "initSha256": {
+            "type": "string"
+          },
+          "initSize": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "paddingSamples": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "plaintextSize": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "primingSamples": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "sampleCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "sampleRate": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaSegment"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "MediaSegment": {
+        "type": "object",
+        "required": [
+          "index",
+          "startMs",
+          "endMs",
+          "decodeStartMs",
+          "byteOffset",
+          "byteLength",
+          "cipherPath",
+          "sha256",
+          "nonce"
+        ],
+        "properties": {
+          "byteLength": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "byteOffset": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "cipherPath": {
+            "type": "string"
+          },
+          "decodeStartMs": {
+            "type": "number",
+            "format": "double"
+          },
+          "endMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "index": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "startMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlaybackLease": {
+        "type": "object",
+        "required": [
+          "leaseId",
+          "assetId",
+          "assetVersion",
+          "expiresAt",
+          "serverTime",
+          "anchorMs",
+          "manifest"
+        ],
+        "properties": {
+          "anchorMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assetVersion": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "leaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/MediaManifest"
+          },
+          "serverTime": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PlaylistNameRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "reason"
+        ],
+        "properties": {
+          "decision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RiskDecision"
+              }
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicCatalog": {
+        "type": "object",
+        "required": [
+          "tracks",
+          "playlists"
+        ],
+        "properties": {
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPlaylist"
+            }
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicTrack"
+            }
+          }
+        }
+      },
+      "PublicPlaylist": {
+        "type": "object",
+        "required": [
+          "playlistId",
+          "name",
+          "trackIds"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "playlistId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trackIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "PublicTrack": {
+        "type": "object",
+        "required": [
+          "musicKey",
+          "assetId",
+          "title",
+          "artist",
+          "audioFormat",
+          "manifestUrl",
+          "manifestSha256"
+        ],
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "audioFormat": {
+            "$ref": "#/components/schemas/AudioFormat"
+          },
+          "coverUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lyricUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manifestSha256": {
+            "type": "string"
+          },
+          "manifestUrl": {
+            "type": "string"
+          },
+          "musicKey": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "ReplacePlaylistTracksRequest": {
+        "type": "object",
+        "required": [
+          "trackIds"
+        ],
+        "properties": {
+          "trackIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "RiskAction": {
+        "type": "string",
+        "enum": [
+          "allow",
+          "challenge_required",
+          "cooldown",
+          "blocked"
+        ]
+      },
+      "RiskDecision": {
+        "type": "object",
+        "required": [
+          "action",
+          "reason"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/RiskAction"
+          },
+          "challengeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "retryAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "RiskEvent": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "device",
+          "reason",
+          "action",
+          "createdAt"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "RiskSnapshot": {
+        "type": "object",
+        "required": [
+          "events",
+          "devices",
+          "sessions"
+        ],
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceRestriction"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskEvent"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlaybackSession"
+            }
+          }
+        }
+      },
+      "SeekLease": {
+        "type": "object",
+        "required": [
+          "index"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "SegmentKeyGrant": {
+        "type": "object",
+        "required": [
+          "leaseId",
+          "assetVersion",
+          "expiresAt",
+          "serverTime",
+          "keys"
+        ],
+        "properties": {
+          "assetVersion": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WrappedSegmentKey"
+            }
+          },
+          "leaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serverTime": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SegmentKeys": {
+        "type": "object",
+        "required": [
+          "start",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "start": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "SessionCreated": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "expiresAt",
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/RiskDecision"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "TrackPatch": {
+        "type": "object",
+        "properties": {
+          "artist": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "sortOrder": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "UploadTrack": {
+        "type": "object",
+        "required": [
+          "archive",
+          "title",
+          "artist"
+        ],
+        "properties": {
+          "archive": {
+            "type": "string",
+            "format": "binary"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "sortOrder": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "VerifyChallenge": {
+        "type": "object",
+        "required": [
+          "challengeId",
+          "token"
+        ],
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WrappedSegmentKey": {
+        "type": "object",
+        "required": [
+          "index",
+          "wrappedKey"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "wrappedKey": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
 }

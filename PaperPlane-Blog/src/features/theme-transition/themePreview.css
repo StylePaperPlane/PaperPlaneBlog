@@ -1,0 +1,16 @@
+[data-theme-sweep] {
+    position: fixed;
+    inset: 0;
+    z-index: 2147482998;
+    overflow: hidden;
+    overflow-anchor: none;
+    scrollbar-width: none;
+    scroll-behavior: auto;
+    user-select: none;
+    mask-repeat: no-repeat;
+    mask-size: 100% 400%;
+}
+
+[data-theme-sweep], [data-theme-sweep] * {
+    pointer-events: none !important;
+}

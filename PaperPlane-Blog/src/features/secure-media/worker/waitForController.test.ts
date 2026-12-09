@@ -45,4 +45,15 @@ describe('waitForServiceWorkerController', () => {
 
         await rejection;
     });
+    it('waits for the new script instead of using a previous deployment controller', async () => {
+        const source = new ControllerSource();
+        const previous = {scriptURL: 'https://blog.example/previous.js'} as ServiceWorker;
+        const current = {scriptURL: 'https://blog.example/current.js'} as ServiceWorker;
+        source.controller = previous;
+        const result = waitForServiceWorkerController(source, 1000, worker => worker.scriptURL.endsWith('/current.js'));
+        source.dispatchEvent(new Event('controllerchange'));
+        source.controller = current;
+        source.dispatchEvent(new Event('controllerchange'));
+        await expect(result).resolves.toBe(current);
+    });
 });

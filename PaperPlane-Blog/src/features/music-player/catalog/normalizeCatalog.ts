@@ -17,10 +17,8 @@ export const normalizeCatalog = (
         audioFormat: track.audioFormat,
         coverUrl: track.coverUrl ?? '',
         lyricUrl: track.lyricUrl ?? '',
-        cipherUrl: track.cipherUrl,
-        plaintextSize: track.plaintextSize,
-        chunkSize: track.chunkSize,
-        chunkCount: track.chunkCount,
+        manifestUrl: track.manifestUrl,
+        manifestSha256: track.manifestSha256,
         sortOrder: index,
         enabled: true,
     }));

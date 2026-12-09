@@ -64,3 +64,6 @@
     transform: translateX(18px);
     background: #fddfdc;
 }
+.themeToggle:disabled {
+    cursor: not-allowed;
+}

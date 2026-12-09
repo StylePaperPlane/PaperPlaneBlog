@@ -1,20 +1,19 @@
-use std::{net::IpAddr, sync::Arc};
+use std::sync::Arc;
 
 use axum::{
     body::Body,
-    extract::{ConnectInfo, Multipart, Path, State},
+    extract::{Multipart, Path, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
-use uuid::Uuid;
 
 use crate::{
     auth::CoreAdminAuth,
     catalog::{CatalogService, PlaylistService},
     ingest::{MusicPublisher, PublishRequest},
     persistence::{MediaRepository, TrackPatch},
-    playback::{CreateSession, PlaybackService},
+    playback::PlaybackService,
     storage::LocalObjectStorage,
 };
 
@@ -30,6 +29,8 @@ pub struct AppState {
     pub admin_auth: CoreAdminAuth,
     pub secure_cookies: bool,
     pub limits: RequestLimits,
+    pub proxy_policy: super::client_context::ProxyPolicy,
+    pub verifier: crate::playback::ChallengeVerifier,
 }
 
 pub async fn health() -> Response {
@@ -37,7 +38,9 @@ pub async fn health() -> Response {
 }
 
 pub async fn openapi() -> Response {
-    let mut response = Response::new(Body::from(include_str!("../../contracts/openapi.json")));
+    let mut response = Response::new(Body::from(
+        super::contract::document().to_json().unwrap_or_default(),
+    ));
     response.headers_mut().insert(
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/json"),
@@ -48,58 +51,7 @@ pub async fn openapi() -> Response {
     response
 }
 
-pub async fn create_session(
-    State(state): State<Arc<AppState>>,
-    ConnectInfo(connect): ConnectInfo<std::net::SocketAddr>,
-    headers: HeaderMap,
-    axum::Json(request): axum::Json<CreateSession>,
-) -> Result<Response, ApiError> {
-    let remote_ip = forwarded_ip(&headers).unwrap_or_else(|| connect.ip());
-    if !state.limits.allow_session(remote_ip) {
-        return Err(ApiError::too_many_requests(
-            "播放会话创建过于频繁，请稍后重试",
-        ));
-    }
-    let created = state.playback.create_session(request).await?;
-    let cookie_security = if state.secure_cookies {
-        "Secure; SameSite=None"
-    } else {
-        "SameSite=Lax"
-    };
-    let cookie = format!(
-        "ppm_session={}; Path=/v1/playback; Max-Age=43200; HttpOnly; {cookie_security}",
-        created.cookie_token
-    );
-    let mut response = response::json(serde_json::json!({"expiresAt": created.expires_at}));
-    response.headers_mut().insert(
-        header::SET_COOKIE,
-        HeaderValue::from_str(&cookie).map_err(|_| ApiError::internal("invalid session cookie"))?,
-    );
-    Ok(response)
-}
-
-pub async fn issue_key(
-    State(state): State<Arc<AppState>>,
-    Path(asset_id): Path<Uuid>,
-    headers: HeaderMap,
-) -> Result<Response, ApiError> {
-    let token =
-        cookie(&headers, "ppm_session").ok_or_else(|| ApiError::unauthorized("播放会话不存在"))?;
-    if !state.limits.allow_key(token) {
-        return Err(ApiError::too_many_requests("设备取钥过于频繁，请稍后重试"));
-    }
-    let fingerprint = headers
-        .get("x-media-fingerprint")
-        .and_then(|value| value.to_str().ok())
-        .ok_or_else(|| ApiError::bad_request("缺少设备指纹摘要"))?;
-    Ok(response::json(
-        state
-            .playback
-            .issue_key(token, asset_id, fingerprint)
-            .await?,
-    ))
-}
-
+#[utoipa::path(get,path="/v2/admin/tracks",responses((status=200,body=super::response::Data<Vec<crate::persistence::Track>>)))]
 pub async fn admin_tracks(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -108,6 +60,18 @@ pub async fn admin_tracks(
     Ok(response::json(state.catalog.admin_tracks().await?))
 }
 
+#[derive(serde::Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadTrack {
+    #[schema(value_type=String,format=Binary)]
+    pub archive: Vec<u8>,
+    pub title: String,
+    pub artist: String,
+    pub sort_order: Option<i32>,
+    pub enabled: Option<bool>,
+}
+
+#[utoipa::path(post,path="/v2/admin/tracks",request_body(content=UploadTrack,content_type="multipart/form-data"),responses((status=201,body=super::response::Data<crate::persistence::Track>)))]
 pub async fn upload_track(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -122,6 +86,7 @@ pub async fn upload_track(
         .limits
         .acquire_upload(authorization)
         .ok_or_else(|| ApiError::too_many_requests("当前管理员已有音乐上传任务"))?;
+    let upload_ticket = state.publisher.reserve_upload()?;
     let mut archive = None;
     let mut title = None;
     let mut artist = None;
@@ -180,18 +145,22 @@ pub async fn upload_track(
     }
     let track = state
         .publisher
-        .publish(PublishRequest {
-            archive: archive.ok_or_else(|| ApiError::bad_request("缺少 ZIP 文件"))?,
-            music_key: None,
-            title: title.ok_or_else(|| ApiError::bad_request("缺少歌曲标题"))?,
-            artist: artist.ok_or_else(|| ApiError::bad_request("缺少歌手"))?,
-            sort_order,
-            enabled,
-        })
+        .publish_reserved(
+            PublishRequest {
+                archive: archive.ok_or_else(|| ApiError::bad_request("缺少 ZIP 文件"))?,
+                music_key: None,
+                title: title.ok_or_else(|| ApiError::bad_request("缺少歌曲标题"))?,
+                artist: artist.ok_or_else(|| ApiError::bad_request("缺少歌手"))?,
+                sort_order,
+                enabled,
+            },
+            upload_ticket,
+        )
         .await?;
     Ok((StatusCode::CREATED, response::json(track)).into_response())
 }
 
+#[utoipa::path(patch,path="/v2/admin/tracks/{id}",request_body=TrackPatch,params(("id" = i64, Path)),responses((status=200,body=super::response::Data<crate::persistence::Track>)))]
 pub async fn patch_track(
     State(state): State<Arc<AppState>>,
     Path(id): Path<i64>,
@@ -199,6 +168,13 @@ pub async fn patch_track(
     axum::Json(patch): axum::Json<TrackPatch>,
 ) -> Result<Response, ApiError> {
     authorize(&state, &headers).await?;
+    if [&patch.title, &patch.artist].iter().any(|field| {
+        field
+            .as_ref()
+            .is_some_and(|v| v.trim().is_empty() || v.chars().count() > 200)
+    }) {
+        return Err(ApiError::bad_request("invalid_metadata"));
+    }
     let track = state
         .catalog
         .patch(id, patch)
@@ -207,18 +183,29 @@ pub async fn patch_track(
     Ok(response::json(track))
 }
 
-#[derive(Deserialize)]
+#[utoipa::path(post,path="/v2/admin/tracks/{id}/rekey",params(("id"=i64,Path)),responses((status=200,body=super::response::Data<crate::persistence::Track>)))]
+pub async fn rekey_track(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    authorize(&state, &headers).await?;
+    Ok(response::json(state.publisher.rekey(id).await?))
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
 pub struct DeleteTracks {
     ids: Vec<i64>,
 }
 
+#[utoipa::path(delete,path="/v2/admin/tracks",request_body=DeleteTracks,responses((status=200,body=super::response::Data<serde_json::Value>)))]
 pub async fn delete_tracks(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
     axum::Json(request): axum::Json<DeleteTracks>,
 ) -> Result<Response, ApiError> {
     authorize(&state, &headers).await?;
-    if request.ids.is_empty() {
+    if request.ids.is_empty() || request.ids.len() > 100 {
         return Err(ApiError::bad_request("至少选择一首歌曲"));
     }
     let objects = state.repository.delete_tracks(&request.ids).await?;
@@ -285,15 +272,25 @@ async fn serve(
     if name.contains('/') || name.contains('\\') || name.contains("..") {
         return Err(ApiError::not_found("资源不存在"));
     }
+    if kind == "assets" {
+        let valid = name.split_once('.').is_some_and(|(hash, ext)| {
+            hash.len() == 64
+                && hash.bytes().all(|b| b.is_ascii_hexdigit())
+                && matches!(ext, "json" | "pp2" | "init")
+        });
+        if !valid {
+            return Err(ApiError::not_found("资源不存在"));
+        }
+    }
     let path = state.storage.root().join(kind).join(name);
-    let bytes = tokio::fs::read(&path).await.map_err(|error| {
+    let file = tokio::fs::File::open(&path).await.map_err(|error| {
         if error.kind() == std::io::ErrorKind::NotFound {
             ApiError::not_found("资源不存在")
         } else {
             error.into()
         }
     })?;
-    let total = bytes.len() as u64;
+    let total = file.metadata().await?.len();
     let range = headers
         .get(header::RANGE)
         .and_then(|value| value.to_str().ok())
@@ -305,7 +302,12 @@ async fn serve(
     let body = if head_only || total == 0 {
         Body::empty()
     } else {
-        Body::from(bytes[start as usize..=end as usize].to_vec())
+        use tokio::io::{AsyncReadExt, AsyncSeekExt};
+        let mut file = file;
+        file.seek(std::io::SeekFrom::Start(start)).await?;
+        Body::from_stream(tokio_util::io::ReaderStream::new(
+            file.take(end - start + 1),
+        ))
     };
     let mut response = Response::builder()
         .status(status)
@@ -373,7 +375,7 @@ pub(super) async fn authorize(state: &AppState, headers: &HeaderMap) -> Result<(
     Ok(())
 }
 
-fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+pub(super) fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers
         .get(header::COOKIE)?
         .to_str()
@@ -383,12 +385,4 @@ fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
             let (key, value) = part.trim().split_once('=')?;
             (key == name).then_some(value)
         })
-}
-
-fn forwarded_ip(headers: &HeaderMap) -> Option<IpAddr> {
-    headers
-        .get("cf-connecting-ip")
-        .or_else(|| headers.get("x-real-ip"))
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.parse().ok())
 }

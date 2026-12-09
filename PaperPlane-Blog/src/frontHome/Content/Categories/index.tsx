@@ -1,5 +1,5 @@
 import './index.sass'
-import { useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import {useNavigate, useParams} from "react-router-dom";
 import { useSelector } from "react-redux";
 import { categoryList } from "../../../store/components/categories.tsx";
@@ -8,42 +8,36 @@ import { motion } from "framer-motion";
 import dayjs from "dayjs";
 import scrollToTop from "../../../utils/scrollToTop.tsx";
 import {searchNotes} from "../../../apis/NoteMethods.tsx";
-import {message} from "antd";
+import {usePagedFeed} from '../../../features/pagination/usePagedFeed';
+import LoadMore from '../../../features/pagination/LoadMore';
 import LazyImage from "../../../components/LazyImage";
+import {toNoteView} from '../../../features/blog-api/noteView';
 const Categories = () => {
     const { id } = useParams();
-    const [categoryTitle, setCategoryTitle] = useState('');
-    const [articleList, setArticleList] = useState([]);
     const categories = useSelector((state: { categories: categoryList }) => state.categories.categories);
     const navigate = useNavigate()
 
-    useEffect(() => {
-        scrollToTop();
-        const title = categories.find(item => item.pathName === id);
-        if (title) {
-            setCategoryTitle(title.categoryTitle);
-            searchNotes({
-                categories: title.categoryTitle,
-                status: 'public'
-            }).then((res) => {
-                setArticleList(res.data.data)
-            }).catch(() => {
-                message.error("获取失败")
-            });
-        }
-    }, [id, categories]);
+    const category = categories.find(item => item.pathName === id);
+    const categoryTitle = category?.categoryTitle ?? '';
+    const loader = useCallback(async (page: number, signal: AbortSignal) => {
+        const res = await searchNotes({categories: categoryTitle, page, pageSize: 6}, signal);
+        return {...res.data, data: res.data.data.map(toNoteView)};
+    }, [categoryTitle]);
+    const feed = usePagedFeed(loader, Boolean(category));
+    const articleList = feed.items;
+    useEffect(() => {scrollToTop();}, [id]);
 
     return (
-        <div className="CategoriesContainer">
+        <div className="CategoriesContainer" data-feed-viewport>
             <h2>分类-{categoryTitle}</h2>
-            <h3>共有{articleList.length}篇文章</h3>
+            <h3>共有{feed.total}篇文章</h3>
             <ul className='ArticleList'>
                 {articleList.map((item: NoteType,index) =>
                     <motion.div
-                        key={index}
+                        key={item.noteKey}
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.1, delay: index * 0.2 ,ease: "linear"}}
+                        transition={{ duration: 0.1, delay: Math.min(index % 6 * 0.2, 0.6) ,ease: "linear"}}
                         className="article"
                         onClick={() => navigate(`/article/${item.noteKey}`)}
                     >
@@ -63,6 +57,7 @@ const Categories = () => {
                     </li>
                 </motion.div>)}
             </ul>
+            <LoadMore {...feed} onMore={feed.loadMore}/>
         </div>
     );
 }

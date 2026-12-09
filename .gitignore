@@ -38,11 +38,13 @@ logs/
 *.tar.gz
 *.dump
 *.sql
+!PaperPlane-Core2/migrations/*.sql
 !PaperPlane-Core/db_init/*.sql
 !PaperPlane-Core/src/main/resources/db_init/*.sql
 !PaperPlane-Media/migrations/
 !PaperPlane-Media/migrations/*.sql
 !PaperPlane-Media/deploy/roles.sql
+!PaperPlane-Core2/tests/integration/testdata/*.sql
 server-backups/
 blog-backups/
 deploy-runtime/
@@ -50,5 +52,8 @@ deploy-update-latest/
 merge-work/
 
 # Local browser-test artifacts
+!**/.env.*.example
 .playwright-mcp/
 **/.playwright-cli/
+test-results/
+playwright-report/

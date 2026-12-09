@@ -1,5 +1,5 @@
-import {fireEvent, render, screen} from '@testing-library/react';
-import {beforeAll, describe, expect, it, vi} from 'vitest';
+import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
+import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import type {MusicTrack} from '../../../interface/MusicType';
 import type {AudioController} from '../model/types';
 import PlayerPanel from './PlayerPanel';
@@ -9,7 +9,6 @@ const track: MusicTrack = {
     title: '测试歌曲',
     artist: '测试歌手',
     audioFormat: 'mp3',
-    audioUrl: '/music/test.mp3',
     coverUrl: '',
     lyricUrl: '',
     sortOrder: 0,
@@ -52,6 +51,30 @@ beforeAll(() => {
 });
 
 describe('PlayerPanel content controls', () => {
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllGlobals();
+    });
+
+    it('previews multiple drag positions and seeks once on release', async () => {
+        vi.stubGlobal('PointerEvent', class extends MouseEvent {
+            pointerId: number;
+            constructor(type: string, init: PointerEventInit) {
+                super(type, init);
+                this.pointerId = init.pointerId ?? 0;
+            }
+        });
+        render(<PlayerPanel {...defaultProps} contentMode={null} />);
+        const slider = screen.getByRole('slider', {name: '播放进度'});
+        fireEvent.pointerDown(slider, {button: 0, pointerId: 1});
+        for (const value of [10, 20, 35, 60, 75, 80]) fireEvent.change(slider, {target: {value}});
+        expect(slider).toHaveValue('80');
+        expect(controller.seek).not.toHaveBeenCalled();
+        await act(async () => {fireEvent.pointerUp(slider, {pointerId: 1});});
+        expect(controller.seek).toHaveBeenCalledTimes(1);
+        expect(controller.seek).toHaveBeenCalledWith(80);
+    });
+
     it('keeps lyrics and playlist modes mutually exclusive with Chinese labels', () => {
         const onContentModeChange = vi.fn();
         const {rerender} = render(

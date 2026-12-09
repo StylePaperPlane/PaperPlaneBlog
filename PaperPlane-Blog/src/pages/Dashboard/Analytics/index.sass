@@ -1,21 +1,104 @@
-.analyticsBody
-  display: flex
-  flex-direction: row
-  justify-content: space-between
-  align-items: center
-  height: 100%
-  @media only screen and (max-width: 1530px)
-    margin-top: 0
-    overflow: auto
-    flex-direction: column
-  .monthAnalytics
-    border-radius: 20px
-    background-color: rgba(255,255,255,0.33)
-    box-shadow: 0 1px 22px -8px rgba(26, 26, 26, .6)
-    color: black
+.analytics-page
+  overflow: auto
+  padding: clamp(16px, 2vw, 28px)
+  > *
+    margin-bottom: 18px
 
-  .categoriesAnalytics
-    border-radius: 20px
-    background-color: rgba(255,255,255,0.33)
-    box-shadow: 0 1px 22px -8px rgba(26, 26, 26, .6)
-    color: black
+.analytics-loading
+  display: grid
+  place-items: center
+  min-height: 120px
+
+.analytics-totals, .analytics-charts
+  display: grid
+  gap: 16px
+
+.analytics-totals
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr))
+  > div
+    background: var(--admin-accent-soft)
+    border-radius: 9px
+    padding: 17px 20px
+  dt
+    color: var(--admin-muted)
+    font-size: 13px
+  dd
+    color: var(--admin-accent)
+    margin: 6px 0 0
+    font-size: clamp(24px, 3vw, 36px)
+    font-weight: 750
+    font-variant-numeric: tabular-nums
+
+.analytics-charts
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr))
+
+.analytics-panel
+  min-width: 0
+  padding: 16px
+  border: 1px solid var(--admin-border)
+  border-radius: 9px
+  h2
+    color: var(--admin-text)
+    margin: 0 0 14px
+    font-size: 16px
+
+.analytics-line-chart
+  display: block
+  width: 100%
+  height: auto
+  line
+    stroke: var(--admin-border)
+  text
+    fill: var(--admin-muted)
+    font-size: 11px
+  polyline
+    fill: none
+    stroke: var(--admin-accent)
+    stroke-width: 2.5
+    stroke-linecap: round
+    stroke-linejoin: round
+  circle
+    fill: var(--admin-accent)
+
+.analytics-accessible-values
+  position: absolute
+  width: 1px
+  height: 1px
+  overflow: hidden
+  clip-path: inset(50%)
+
+.analytics-ranking
+  max-height: 225px
+  overflow-y: auto
+  scrollbar-width: thin
+  list-style: none
+  padding: 0 8px 0 0
+  margin: 0
+  li + li
+    margin-top: 11px
+  li > div:first-child
+    display: flex
+    justify-content: space-between
+    gap: 14px
+    font-size: 13px
+    margin-bottom: 5px
+    span
+      overflow: hidden
+      white-space: nowrap
+      text-overflow: ellipsis
+    strong
+      color: var(--admin-accent)
+      font-variant-numeric: tabular-nums
+
+.analytics-ranking-track
+  height: 6px
+  background: var(--admin-accent-soft)
+  border-radius: 3px
+  span
+    height: 100%
+    display: block
+    background: var(--admin-accent)
+    border-radius: inherit
+
+.analytics-empty
+  color: var(--admin-muted)

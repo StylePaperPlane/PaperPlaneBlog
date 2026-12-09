@@ -9,21 +9,21 @@ type AdminPlaylistDto = components['schemas']['AdminPlaylist'];
 
 function getPublicMusicCatalog() {
     return mediaHttp({
-        url: '/v1/catalog',
+        url: '/v2/catalog',
         method: 'GET'
     });
 }
 
 function getMusicList() {
     return mediaHttp<{data: AdminTrackDto[]}>({
-        url: '/v1/admin/tracks',
+        url: '/v2/admin/tracks',
         method: 'GET'
     });
 }
 
 function uploadMusic(formData: FormData, onUploadProgress?: (event: AxiosProgressEvent) => void) {
     return mediaHttp({
-        url: '/v1/admin/tracks',
+        url: '/v2/admin/tracks',
         method: 'POST',
         data: formData,
         timeout: MUSIC_UPLOAD_TIMEOUT_MS,
@@ -33,7 +33,7 @@ function uploadMusic(formData: FormData, onUploadProgress?: (event: AxiosProgres
 
 function updateMusic(id: number, data: Partial<MusicTrack>) {
     return mediaHttp({
-        url: `/v1/admin/tracks/${id}`,
+        url: `/v2/admin/tracks/${id}`,
         method: 'PATCH',
         data
     });
@@ -41,30 +41,30 @@ function updateMusic(id: number, data: Partial<MusicTrack>) {
 
 function deleteMusic(ids: number[]) {
     return mediaHttp({
-        url: '/v1/admin/tracks',
+        url: '/v2/admin/tracks',
         method: 'DELETE',
         data: {ids}
     });
 }
 
 function getPlaylists() {
-    return mediaHttp<{data: AdminPlaylistDto[]}>({url: '/v1/admin/playlists', method: 'GET'});
+    return mediaHttp<{data: AdminPlaylistDto[]}>({url: '/v2/admin/playlists', method: 'GET'});
 }
 
 function createPlaylist(name: string) {
-    return mediaHttp<{data: AdminPlaylistDto}>({url: '/v1/admin/playlists', method: 'POST', data: {name}});
+    return mediaHttp<{data: AdminPlaylistDto}>({url: '/v2/admin/playlists', method: 'POST', data: {name}});
 }
 
 function renamePlaylist(id: number, name: string) {
-    return mediaHttp<{data: AdminPlaylistDto}>({url: `/v1/admin/playlists/${id}`, method: 'PATCH', data: {name}});
+    return mediaHttp<{data: AdminPlaylistDto}>({url: `/v2/admin/playlists/${id}`, method: 'PATCH', data: {name}});
 }
 
 function replacePlaylistTracks(id: number, trackIds: number[]) {
-    return mediaHttp<{data: AdminPlaylistDto}>({url: `/v1/admin/playlists/${id}/tracks`, method: 'PUT', data: {trackIds}});
+    return mediaHttp<{data: AdminPlaylistDto}>({url: `/v2/admin/playlists/${id}/tracks`, method: 'PUT', data: {trackIds}});
 }
 
 function deletePlaylist(id: number) {
-    return mediaHttp({url: `/v1/admin/playlists/${id}`, method: 'DELETE'});
+    return mediaHttp({url: `/v2/admin/playlists/${id}`, method: 'DELETE'});
 }
 
 export {

@@ -328,10 +328,6 @@
     justify-content: center;
 }
 
-.dashboard-surface .ant-btn-primary {
-    background: var(--admin-accent);
-}
-
 .dashboard-surface .ant-tabs-ink-bar {
     background: var(--admin-accent);
 }

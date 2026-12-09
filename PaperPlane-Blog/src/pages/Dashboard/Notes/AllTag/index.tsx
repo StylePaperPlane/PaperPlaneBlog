@@ -5,6 +5,7 @@ import {
     Form,
     Input,
     Select,
+    Space,
     Tag,
     Tree,
     Alert, message,
@@ -44,7 +45,7 @@ const AllTag = () => {
             return
         }
 
-        const res = await delTag(selectedKeys)
+        const res = await delTag(selectedKeys, staticDate)
         if(res.status === 200){
             const Tree = await initTree()
             setStaticDate(Tree)
@@ -59,7 +60,7 @@ const AllTag = () => {
             if (values.color && values.color.toHexString) {
                 color = values.color.toHexString();
             } else {
-                color = 'black'; // 否则使用默认颜色 #fff
+                color = '#000000'; // 否则使用默认颜色 #fff
             }
 
             const newTag = {
@@ -152,12 +153,14 @@ const AllTag = () => {
                     </Form.Item>}
 
                     <Form.Item>
-                        <Button type="primary"  htmlType="submit">
+                        <Space wrap>
+                        <Button type="primary" htmlType="submit">
                             添加
                         </Button>
-                        <Button type="primary" style={{marginLeft: 20,backgroundColor: '#f5222d'}} onClick={Delete}>
+                        <Button danger disabled={selectedKeys.length === 0} onClick={Delete}>
                             删除
                         </Button>
+                        </Space>
 
                     </Form.Item>
                     <Alert message={`选中删除标签：${selectedKeys.length} 个`} type="warning" showIcon style={{position: 'absolute',transition: '0.3s',opacity: selectedKeys.length===0?0:1}}/>

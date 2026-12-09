@@ -1,6 +1,6 @@
 import './index.sass'
-import {useEffect, useMemo, useState} from "react";
-import {Avatar, message} from "antd";
+import {useEffect, useMemo} from "react";
+import {Avatar} from "antd";
 import {Talk} from "../../../interface/TalkType";
 import {useSelector} from "react-redux";
 import UserState from "../../../interface/UserState";
@@ -10,18 +10,17 @@ import scrollToTop from "../../../utils/scrollToTop.tsx";
 import {getTalkList} from "../../../apis/TalkMethods.tsx";
 import {resolveImageUrl} from "../../../utils/imageUrl.ts";
 
+import {usePagedFeed} from '../../../features/pagination/usePagedFeed';
+import LoadMore from '../../../features/pagination/LoadMore';
+async function loadTalkPage(page: number, signal: AbortSignal) {return (await getTalkList({page, pageSize: 10}, signal)).data;}
 const TalkList = () => {
-    const [talkList, setTalkList] = useState<Talk[]>([])
+    const feed = usePagedFeed(loadTalkPage);
+    const talkList = feed.items;
     const avatar = useSelector((state: { user: UserState }) => state.user.avatar)
     const name = useSelector((state: { user: UserState }) => state.user.name)
 
     useEffect(() => {
         scrollToTop();
-        getTalkList().then((res) => {
-            setTalkList(res.data.data || [])
-        }).catch(() => {
-            message.error('获取失败')
-        })
     }, [])
 
     const sortedTalks = useMemo(() => {
@@ -29,7 +28,7 @@ const TalkList = () => {
     }, [talkList]);
 
     return (
-        <div className='TalkContainer'>
+        <div className='TalkContainer' data-feed-viewport>
             <header className="talkHero">
                 <div>
                     <span className="talkEyebrow">Notes</span>
@@ -70,6 +69,7 @@ const TalkList = () => {
                     );
                 })}
             </main>
+            <LoadMore {...feed} onMore={feed.loadMore}/>
         </div>
     )
 }

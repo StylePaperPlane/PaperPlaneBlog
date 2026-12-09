@@ -1,6 +1,7 @@
 export interface TurnstileOptions {
     sitekey: string;
-    action: 'admin_login';
+    action: 'admin_login' | 'media_playback' | 'site_access';
+    cData?: string;
     theme: 'auto';
     appearance: 'always';
     size: 'flexible';

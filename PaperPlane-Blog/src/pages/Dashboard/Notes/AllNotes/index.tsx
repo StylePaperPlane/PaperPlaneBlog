@@ -1,3 +1,4 @@
+import {toNoteView} from '../../../../features/blog-api/noteView';
 import './index.sass'
 import {
     Button,
@@ -18,7 +19,7 @@ import zhCN from "antd/lib/locale/zh_CN";
 import {useNavigate} from "react-router-dom";
 import { Table, Tag } from 'antd';
 import type { TableProps, TabsProps } from 'antd';
-import {formatNote, NoteType} from "../../../../interface/NoteType";
+import {NoteType} from "../../../../interface/NoteType";
 import {useDispatch, useSelector} from "react-redux";
 import {fetchNoteList} from "../../../../store/components/note.tsx";
 import { QuestionCircleOutlined } from '@ant-design/icons';
@@ -28,7 +29,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import ChangeCircleIcon from "@mui/icons-material/ChangeCircle";
 import {renderNoteTags} from "../../../../apis/TagMethods.tsx";
-import {delAllNotes, delNote, getNotes, searchNotes, updateNoteStatus} from "../../../../apis/NoteMethods.tsx";
+import {delAllNotes, delNote, searchAdminNotes, updateNoteStatus} from "../../../../apis/NoteMethods.tsx";
 import {resolveImageUrl} from "../../../../utils/imageUrl.ts";
 import type {AppDispatch, RootState} from "../../../../store";
 import type {CategoriesType} from "../../../../interface/CategoriesType";
@@ -42,16 +43,16 @@ type TagOption = (TagLevelOne | TagLevelTwo) & {
 };
 interface SearchFormValues {
     title?: string;
-    top?: number;
+    top?: -1 | 0 | 1;
     categories?: string;
     tagsLab?: number[];
     time?: unknown;
 }
 interface AdvancedSearchFormProps {
-    setSearchNotes: React.Dispatch<React.SetStateAction<NoteType[]>>,
+    onSearch: (values: SearchFormValues) => void,
 }
 
-const AdvancedSearchForm = ({setSearchNotes}: AdvancedSearchFormProps) => {
+const AdvancedSearchForm = ({onSearch}: AdvancedSearchFormProps) => {
     //hooks区域
     const { RangePicker } = DatePicker;
     const [form] = Form.useForm();
@@ -59,26 +60,7 @@ const AdvancedSearchForm = ({setSearchNotes}: AdvancedSearchFormProps) => {
     const tagList = useSelector((state: RootState) => state.tags.tag) as TagOption[];
 
     //回调函数区域
-    const onFinish = async (values: SearchFormValues) => {
-        const data = {
-            ...values,
-            // tagsLab: values.tagsLab.toString()
-        }
-        try {
-            const res = await searchNotes(data)
-            if(res.status === 200){
-                setSearchNotes(res.data.data.map((item: formatNote) => {
-                    return {
-                        ...item,
-                        key: item.noteKey,
-                        noteTags: item.noteTags ? item.noteTags.split(',').map(tag => parseInt(tag, 10)) : [],
-                    }
-                }))
-            }
-        }catch (error){
-            message.error("搜索失败")
-        }
-    };
+    const onFinish = (values: SearchFormValues) => {onSearch(values);};
 
     return (
         <Form form={form} name="advanced_search" className="notes-filter-form" onFinish={onFinish}>
@@ -157,6 +139,7 @@ const AdvancedSearchForm = ({setSearchNotes}: AdvancedSearchFormProps) => {
                             <Button
                                 onClick={() => {
                                     form.resetFields();
+                                    onSearch({});
                                 }}
                             >
                                 重置
@@ -182,6 +165,13 @@ const AllNotes = () => {
     const tagList = useSelector((state: RootState) => state.tags.tag) as TagOption[]
     const categories = useSelector((state: RootState) => state.categories.categories) as CategoryOption[];
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [page, setPage] = useState(1);
+    const [total, setTotal] = useState(0);
+    const [loading, setLoading] = useState(false);
+    const [filters, setFilters] = useState<SearchFormValues>({});
+    const [tab, setTab] = useState('1');
+    const [revision, setRevision] = useState(0);
+
 
     const isImageIcon = (icon: string) => /^(uploads\/|\/uploads\/|https?:\/\/).+\.(png|jpe?g|gif|webp|svg)$/i.test(icon)
 
@@ -193,20 +183,19 @@ const AllNotes = () => {
     }
 
     useEffect(() => {
-        initNotes()
-    },[])
-
-    const initNotes = async () => {
-        const res = await getNotes()
-        setStaticDate(res.data.data.map((item: formatNote) => {
-            return {
-                ...item,
-                key: item.noteKey,
-                noteTags: item.noteTags ? item.noteTags.split(',').map(tag => parseInt(tag, 10)) : [],
-            }
-        }))
-    }
-
+        const controller = new AbortController();
+        setLoading(true);
+        const status = tab === '2' ? 'private' : tab === '3' ? 'draft' : undefined;
+        searchAdminNotes({...filters, status, page, pageSize: 8}, controller.signal).then(res => {
+            if (controller.signal.aborted) return;
+            const lastPage = Math.max(1, Math.ceil(res.data.total / 8));
+            if (page > lastPage) {setPage(lastPage);return;}
+            setStaticDate(res.data.data.map(toNoteView));setTotal(res.data.total);setSelectedRowKeys([]);
+        }).catch(() => {if (!controller.signal.aborted) message.error('获取文章失败');})
+            .finally(() => {if (!controller.signal.aborted) setLoading(false);});
+        return () => controller.abort();
+    }, [filters, tab, page, revision]);
+    const initNotes = async () => {setRevision(value => value + 1);};
 
     const DeleteNote = async (key:number) => {
         try {
@@ -248,7 +237,7 @@ const AllNotes = () => {
     const onOk = async () => {
         const formValues = await form.validateFields()
         const data = {
-            isTop: Number(formValues.top),
+            isTop: Number(formValues.top) === 1 ? 1 as const : 0 as const,
             status: formValues.status,
             publishTime: dayjs(formValues.publishTime).format('YYYY-MM-DD HH:mm:ss')
         }
@@ -307,10 +296,10 @@ const AllNotes = () => {
             dataIndex: 'noteCategory',
             key: 'categories',
             align: "center",
-            render: (item) => (
+            render: (item: string) => (
                 <>
                     {categories
-                        .filter((category) => category.categoryKey === item)
+                        .filter((category) => category.categoryKey === Number(item))
                         .map((category) => (
                             <div style={{ display: 'flex', alignItems: 'center',justifyContent:'center' }}>
                                 <Tag color={category.color} key={category.key}>
@@ -365,9 +354,9 @@ const AllNotes = () => {
             title: '操作',
             key: 'action',
             align: "center",
-            render: (item) => (
+            render: (item: NoteType) => (
                 <div style={{display: "flex",flexDirection:'row',alignItems:'center'}}>
-                    <Fab color="info" aria-label="edit" size='small' style={{marginRight:7}} onClick={() => navigate(`newnote/${item.key}`)}>
+                    <Fab color="info" aria-label={`编辑文章${item.noteTitle}`} size='small' style={{marginRight:7}} onClick={() => navigate(`newnote/${item.key}`)}>
                         <EditIcon />
                     </Fab>
                     <Popconfirm
@@ -375,14 +364,14 @@ const AllNotes = () => {
                         description="确定删除此文章？"
                         icon={<QuestionCircleOutlined style={{ color: 'red' }} />}
                         okText='删除'
-                        onConfirm={() => DeleteNote(item.key)}
+                        onConfirm={() => DeleteNote(Number(item.noteKey))}
                         cancelText='取消'
                     >
-                        <Fab color="error" aria-label="edit" size='small' style={{marginRight:7}}>
+                        <Fab color="error" aria-label={`删除文章${item.noteTitle}`} size='small' style={{marginRight:7}}>
                             <DeleteIcon />
                         </Fab>
                     </Popconfirm>
-                    <Fab color="secondary" aria-label="edit" size='small' onClick={() => showModal(item)}>
+                    <Fab color="secondary" aria-label={`修改文章信息${item.noteTitle}`} size='small' onClick={() => showModal(item)}>
                         <ChangeCircleIcon />
                     </Fab>
                 </div>
@@ -415,43 +404,10 @@ const AllNotes = () => {
     ];
 
 
-    const onChange = async (value:string) => {
-        if (parseInt(value) === 1){
-            await initNotes()
-        }else if (parseInt(value) === 2){
-            setStaticDate(staticDate.filter(item => item.status==='private'))
-            searchNotes({
-                status: 'private'
-            }).then((res) => {
-                if(res.status === 200){
-                    setStaticDate(res.data.data.map((item: formatNote) => {
-                        return {
-                            ...item,
-                            key: item.noteKey,
-                            noteTags: item.noteTags ? item.noteTags.split(',').map(tag => parseInt(tag, 10)) : [],
-                        }
-                    }))
-                }
-            })
-        }else {
-            searchNotes({
-                status: 'draft'
-            }).then((res) => {
-                if(res.status === 200){
-                    setStaticDate(res.data.data.map((item: formatNote) => {
-                        return {
-                            ...item,
-                            key: item.noteKey,
-                            noteTags: item.noteTags ? item.noteTags.split(',').map(tag => parseInt(tag, 10)) : [],
-                        }
-                    }))
-                }
-            })
-        }
-    }
+    const onChange = (value: string) => {setTab(value);setPage(1);setSelectedRowKeys([]);};
     return <>
         <div className="AllCard">
-            <AdvancedSearchForm setSearchNotes={setStaticDate}/>
+            <AdvancedSearchForm onSearch={values => {setFilters(values);setPage(1);setSelectedRowKeys([]);}}/>
 
             <div className="searchRes">
                 <Tabs
@@ -480,7 +436,7 @@ const AllNotes = () => {
                             },
                         }}
                     >
-                        <Table columns={columns} dataSource={staticDate} pagination={{ pageSize: 8 }} rowSelection={rowSelection} scroll={{y:'40vh',x:1000}}/>
+                        <Table columns={columns} dataSource={staticDate} loading={loading} pagination={{current: page, pageSize: 8, total, showSizeChanger: false, onChange: setPage}} rowSelection={rowSelection} scroll={{y:'40vh',x:1000}}/>
                     </ConfigProvider>
                 </div>
             </div>

@@ -1,5 +1,6 @@
 import './index.sass'
 import {
+    Button,
     ColorPicker,
     Form,
     Input, message,
@@ -11,17 +12,12 @@ import {
 } from "antd";
 import type {Color} from "antd/es/color-picker";
 import React, {useCallback, useEffect, useState} from "react";
-import {FolderOpenOutlined, QuestionCircleOutlined} from '@ant-design/icons';
+import {DeleteOutlined, EditOutlined, PlusOutlined, QuestionCircleOutlined} from '@ant-design/icons';
 import {CategoriesType} from "../../../../interface/CategoriesType";
 import {fetchCategories} from "../../../../store/components/categories.tsx";
-import {useDispatch, useSelector} from "react-redux";
-import {Fab} from "@mui/material";
-import AddIcon from '@mui/icons-material/Add';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
-import type {NoteType} from "../../../../interface/NoteType";
-import type {AppDispatch, RootState} from "../../../../store";
+import {useDispatch} from "react-redux";
+import DashboardToolbar from '../../ui/DashboardToolbar';
+import type {AppDispatch} from "../../../../store";
 import {
     addCategory,
     delAllCategory,
@@ -39,7 +35,6 @@ const  AllCategorize = () => {
     const [isEdit,setEdit] = useState(0)
     const [form] = Form.useForm();
     const dispatch = useDispatch<AppDispatch>()
-    const noteList = useSelector((state: RootState) => state.notes.Notes)
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     const normalizeColor = (color?: string | Color) => {
@@ -69,19 +64,19 @@ const  AllCategorize = () => {
         const res = await getCategories()
         if(res.status===200){
             setStaticDate(res.data.data.map((item: { categoryKey: number; categoryTitle: string; color: string; icon: string; introduce: string; noteCount: number; pathName:string}) => {
-                const matchedNotes = noteList.filter((note: NoteType) => Number(note.noteCategory) === item.categoryKey);
                 return {
+                    categoryKey:item.categoryKey,
                     key: item.categoryKey,
                     categoryTitle: item.categoryTitle,
                     pathName: item.pathName,
                     color: item.color,
                     icon: item.icon,
                     introduce: item.introduce,
-                    noteCount: matchedNotes.length
+                    noteCount: item.noteCount
                 }
             }))
         }
-    }, [noteList]);
+    }, []);
 
     useEffect(() => {
        initCategoryList()
@@ -114,7 +109,7 @@ const  AllCategorize = () => {
 
     //编辑逻辑
     const Change_Categories = (value:CategoriesType) => {
-        setEdit(value.key)
+        setEdit(value.categoryKey)
         form.setFieldsValue({
             categorie: value.categoryTitle,
             introduce: value.introduce,
@@ -244,9 +239,7 @@ const  AllCategorize = () => {
             align: "center",
             render: (item) => (
                 <Space size="middle">
-                    <Fab color="info" aria-label="edit" size='small' onClick={() => Change_Categories(item)}>
-                        <EditIcon />
-                    </Fab>
+                    <Button type="text" icon={<EditOutlined/>} onClick={() => Change_Categories(item)}>编辑</Button>
                     <Popconfirm
                         title="删除确认"
                         description="确定删除此分类？"
@@ -255,9 +248,7 @@ const  AllCategorize = () => {
                         onConfirm={() => Delete(item.key)}
                         cancelText='取消'
                     >
-                        <Fab color="error" aria-label="delete" size='small'>
-                            <DeleteIcon />
-                        </Fab>
+                        <Button type="text" danger icon={<DeleteOutlined/>}>删除</Button>
                     </Popconfirm>
 
                 </Space>
@@ -303,22 +294,10 @@ const  AllCategorize = () => {
     return <>
         <div style={listStyle} className="searchRes">
             <Table columns={columns} dataSource={staticDate} pagination={{pageSize: 8}}
-                   title={() => <>
-                           <div style={{float: 'left',display:'flex'}} >
-                               <Fab color="primary" aria-label="add" size='small' onClick={showModal}>
-                                   <AddIcon />
-                               </Fab>
-                               <div style={{position:'absolute',width:220}}>
-                                   {hasSelected&&<Fab variant="extended" color='error' size='medium' style={{ marginLeft: 10}} onClick={showdelModal}>
-                                       <DeleteForeverIcon sx={{ mr: 1 }} className='allin'/>
-                                       批量删除
-                                   </Fab>}
-                               </div>
-                           </div>
-                       <h2 style={{marginRight: 150}}>
-                           <FolderOpenOutlined /> 分类管理
-                       </h2>
-                   </>}
+                   title={() => <DashboardToolbar title="分类管理" actions={<>
+                       <Button type="primary" icon={<PlusOutlined/>} onClick={showModal}>添加分类</Button>
+                       <Button danger icon={<DeleteOutlined/>} disabled={!hasSelected} onClick={showdelModal}>批量删除</Button>
+                   </>}/>}
                    rowSelection={rowSelection}
                    scroll={{y:480,x:1000}}
             />

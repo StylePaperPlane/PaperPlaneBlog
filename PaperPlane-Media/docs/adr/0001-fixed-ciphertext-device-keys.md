@@ -1,6 +1,6 @@
 # ADR 0001: Fixed ciphertext with device-wrapped content keys
 
-Status: accepted
+Status: superseded by ADR 0003. Historical decision; no PPM1 runtime remains.
 
 ## Decision
 

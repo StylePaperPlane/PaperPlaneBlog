@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use crate::persistence::{MediaRepository, PlaylistRecord, ReplacePlaylistTracksError};
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicPlaylist {
     pub playlist_id: i64,

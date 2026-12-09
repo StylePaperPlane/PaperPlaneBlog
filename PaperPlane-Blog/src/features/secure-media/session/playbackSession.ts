@@ -1,29 +1,29 @@
-import {mediaClient} from "../api/client";
-import {getDeviceIdentity} from "../identity/deviceIdentity";
-
-let sessionPromise: Promise<void> | undefined;
-let sessionExpiresAt = 0;
-
-export function ensurePlaybackSession(force = false): Promise<void> {
-    if (force) sessionExpiresAt = 0;
-    if (Date.now() < sessionExpiresAt - 60_000) return Promise.resolve();
-    sessionPromise ??= createSession().finally(() => { sessionPromise = undefined; });
-    return sessionPromise;
+import {mediaClient} from '../api/client';
+import {getDeviceIdentity} from '../identity/deviceIdentity';
+import {accessError, withPlaybackChallenge} from '../api/playback';
+import {timed} from '../api/request';
+let pending: Promise<void> | undefined;
+let expiresAt = 0;
+export function invalidatePlaybackSession() {expiresAt = 0;}
+export async function ensurePlaybackSession(signal: AbortSignal): Promise<void> {
+    if (Date.now() < expiresAt - 60_000) return;
+    pending ??= create(signal).finally(() => {pending = undefined;});
+    return pending;
 }
-
-async function createSession(): Promise<void> {
+async function create(signal: AbortSignal) {
     const identity = await getDeviceIdentity();
-    const {data, error} = await mediaClient.POST('/v1/playback/sessions', {
-        body: {
-            fingerprintSha256: identity.fingerprintSha256,
-            fingerprintVersion: identity.fingerprintVersion,
-            devicePublicKey: {
-                kty: 'RSA', alg: 'RSA-OAEP-256',
-                n: identity.publicJwk.n ?? '', e: identity.publicJwk.e ?? '',
-            },
-        },
-    });
-    if (error || !data) throw new Error('无法建立安全播放会话');
-    const expiresAt = (data as {data?: {expiresAt?: string}}).data?.expiresAt;
-    sessionExpiresAt = expiresAt ? Date.parse(expiresAt) : Date.now() + 11 * 60 * 60 * 1000;
+    const result = await timed(signal, requestSignal => mediaClient.POST('/v2/playback/sessions', {signal: requestSignal, body: {
+        fingerprintSha256: identity.fingerprintSha256, fingerprintVersion: 1,
+        devicePublicKey: {kty: 'RSA', alg: 'RSA-OAEP-256', n: identity.publicJwk.n ?? '', e: identity.publicJwk.e ?? ''},
+    }}));
+    if (!result.data) throw accessError(result.response.status, result.error);
+    const session = result.data.data;
+    await withPlaybackChallenge(async () => {
+        if (session.decision.action !== 'allow') {
+            const error = accessError(403, {decision: session.decision});
+            session.decision = {...session.decision, action: 'allow'};
+            throw error;
+        }
+    }, signal);
+    expiresAt = session.expiresAt;
 }

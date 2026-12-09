@@ -1,5 +1,5 @@
 import './index.sass'
-import {ReactNode, useEffect,useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {useNavigate, useParams} from "react-router-dom";
 import {NoteType} from "../../../interface/NoteType";
@@ -12,32 +12,19 @@ import UserState from "../../../interface/UserState";
 import dayjs from "dayjs";
 import 'github-markdown-css/github-markdown-light.css'
 import 'katex/dist/katex.min.css'
-import {Prism as SyntaxHighlighter} from 'react-syntax-highlighter'
-import type {SyntaxHighlighterProps} from 'react-syntax-highlighter'
-import {oneDark} from 'react-syntax-highlighter/dist/esm/styles/prism'
 import rehypeKatex from "rehype-katex";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkToc from "remark-toc";
-import MarkdownNavbar from 'markdown-navbar'
-import 'markdown-navbar/dist/navbar.css'
+import ArticleContents from './ArticleContents';
+import ArticleCode from './ArticleCode';
 import Loading from "../../Loading";
 import scrollToTop from "../../../utils/scrollToTop.tsx";
-import {getNoteById, getNotes} from "../../../apis/NoteMethods.tsx";
+import {getNoteById, searchNotes} from "../../../apis/NoteMethods.tsx";
 import {resolveImageUrl} from "../../../utils/imageUrl.ts";
 import {categoryList} from "../../../store/components/categories.tsx";
-
-const createCodeBlockProps = (children: ReactNode, language: string): SyntaxHighlighterProps => ({
-    PreTag: "div",
-    children: String(children).replace(/\n$/, ''),
-    language,
-    style: oneDark,
-});
-
-type ArticleNote = NoteType & {
-    noteContent?: string;
-};
+import {toNoteView, toNoteDetailView} from '../../../features/blog-api/noteView';
 
 const ReadArticle = () => {
     const avatar = useSelector((state:{user:UserState}) => state.user.avatar)
@@ -47,6 +34,7 @@ const ReadArticle = () => {
     const navigate = useNavigate()
     const[isLoading,setLoading] = useState(true)
     const [article,setArticle] = useState<NoteType|null>(null)
+    const articleContent = useRef<HTMLDivElement>(null);
     const [collectionNotes,setCollectionNotes] = useState<NoteType[]>([])
     const [canRenderAside,setCanRenderAside] = useState(false)
     const [isDarkMode,setIsDarkMode] = useState(() => localStorage.getItem('isDarkMode') === 'true')
@@ -75,19 +63,12 @@ const ReadArticle = () => {
         if (id){
             setLoading(true)
             getNoteById(id).then((res) => {
-                const note: ArticleNote = res.data.data;
-                setArticle({
-                    ...note,
-                    content: note.noteContent || note.content || ''
-                });
-                getNotes().then((notesRes) => {
+                const note = res.data.data;
+                setArticle(toNoteDetailView(note));
+                searchNotes({categories: note.noteCategoryName, pageSize: 6}).then((notesRes) => {
                     const sameCategoryNotes = notesRes.data.data
-                        .filter((item: ArticleNote) => String(item.noteCategory) === String(note.noteCategory))
-                        .map((item: ArticleNote) => ({
-                            ...item,
-                            key: item.noteKey,
-                            content: item.noteContent || item.content || ''
-                        }));
+                        .filter(item => item.noteCategory === note.noteCategory)
+                        .map(toNoteView);
                     setCollectionNotes(sameCategoryNotes);
                 }).catch(() => {
                     setCollectionNotes([]);
@@ -102,13 +83,8 @@ const ReadArticle = () => {
     }, [id]);
 
     const sidePanel = (
-        <aside className={`readAside ${isDarkMode ? 'frontDark' : ''}`}>
-            <div className="readSideCard readTocCard">
-                <div className="readTocTitle">目录</div>
-                <div className="navigation" id='toc'>
-                    <MarkdownNavbar source={article?.content || ''} ordered={false} headingTopOffset={100}/>
-                </div>
-            </div>
+        <aside className={`readAside ${isDarkMode ? 'frontDark' : ''}`} data-theme-portal>
+            {article && <ArticleContents content={articleContent} articleKey={id ?? ''} />}
             {collectionNotes.length > 0 && (
                 <section className="readSideCard readCollection">
                     <div className="collectionHead">
@@ -184,25 +160,13 @@ const ReadArticle = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 1 }}
                         >
-                            <div id="content" className='markdown-body'>
+                            <div id="content" className='markdown-body' data-article-content ref={articleContent}>
                                 <Markdown
                                     children={article?.content || ''}
                                     remarkPlugins={[[remarkGfm, {singleTilde: false}], remarkMath, [remarkToc,{heading: 'structure'}]]}
                                     rehypePlugins={[rehypeRaw, rehypeKatex]}
                                     components={{
-                                        code(props) {
-                                            const {children, className, ...rest} = props
-                                            const match = /language-(\w+)/.exec(className || '')
-                                            return match ? (
-                                                <SyntaxHighlighter
-                                                    {...createCodeBlockProps(children, match[1])}
-                                                />
-                                            ) : (
-                                                <code {...rest} className={className}>
-                                                    {children}
-                                                </code>
-                                            )
-                                        },
+                                        code: ArticleCode,
                                         img(props) {
                                             const {src, ...rest} = props
                                             return <img {...rest} src={resolveImageUrl(src)} />

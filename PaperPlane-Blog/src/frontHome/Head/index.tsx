@@ -8,19 +8,22 @@ import TopMao from "../../components/TopMao";
 import {useDispatch, useSelector} from "react-redux";
 import {fetchTags} from "../../store/components/tags.tsx";
 import {fetchSocial, fetchUserInfo} from "../../store/components/user.tsx";
+import {fetchCategories} from "../../store/components/categories";
 import {fetchNoteList} from "../../store/components/note.tsx";
 import UserState from "../../interface/UserState";
 import '../main.css'
 import NavigationItemContent from './NavigationItemContent';
+import DesktopNavigation from './DesktopNavigation';
 import {navigationItems} from './navigationItems';
 import {AppDispatch} from "../../store";
 interface HeadProps {
-    setDark: (value: (((prevState: boolean) => boolean) | boolean)) => void,
+    onThemeChange: (control: HTMLElement) => void,
     isDark: boolean,
+    themeLocked: boolean,
     scrollHeight: number
 }
 
-const Head = ({ setDark, isDark, scrollHeight }: HeadProps) => {
+const Head = ({ onThemeChange, isDark, themeLocked, scrollHeight }: HeadProps) => {
     const [phoneBarShow, setPhoneBarShow] = useState(false);
     const [navHidden, setNavHidden] = useState(false);
     const previousScrollRef = useRef(0);
@@ -32,6 +35,7 @@ const Head = ({ setDark, isDark, scrollHeight }: HeadProps) => {
     const blogTitle = useSelector((state:{user:{blogTitle: string}}) => state.user.blogTitle)
 
     useEffect(() => {
+        dispatch(fetchCategories())
         dispatch(fetchTags())
         dispatch(fetchUserInfo())
         dispatch(fetchNoteList())
@@ -93,22 +97,13 @@ const Head = ({ setDark, isDark, scrollHeight }: HeadProps) => {
         setNavHidden(false);
     }, [location.pathname]);
 
-    const handleModeSwitch = () => {
-        setDark(!isDark)
-        localStorage.setItem("isDarkMode", JSON.stringify(!isDark));
-    };
-
     const goPath = (path: string) => {
         setPhoneBarShow(false);
         navigate(path);
     };
 
-    const isActive = (path: string) => {
-        if (path === '/') {
-            return location.pathname === '/';
-        }
-        return location.pathname.startsWith(path);
-    };
+    const activePath = navigationItems.find(({path}) => location.pathname === path ||
+        (path !== '/' && location.pathname.startsWith(`${path}/`)))?.path;
 
     return (
         <header className={`frontHeader ${isDark ? 'frontDark' : ''}`}>
@@ -125,7 +120,7 @@ const Head = ({ setDark, isDark, scrollHeight }: HeadProps) => {
                             {navigationItems.map(item => (
                                 <li
                                     key={item.path}
-                                    className={isActive(item.path) ? 'active' : ''}
+                                    className={item.path === activePath ? 'active' : ''}
                                     onClick={() => goPath(item.path)}
                                 >
                                     <NavigationItemContent iconPath={item.iconPath} label={item.label}/>
@@ -150,22 +145,10 @@ const Head = ({ setDark, isDark, scrollHeight }: HeadProps) => {
                 <div className="webTitle" onClick={()=>navigate('/')}>
                     <h2><span className="firstTitle">{blogTitle}</span><span className="secondTitle">Blog</span></h2>
                 </div>
-                <div className="headBar">
-                    <ul>
-                        {navigationItems.map(item => (
-                            <li
-                                key={item.path}
-                                className={isActive(item.path) ? 'active' : ''}
-                                onClick={() => goPath(item.path)}
-                            >
-                                <NavigationItemContent iconPath={item.iconPath} label={item.label}/>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
+                <DesktopNavigation activePath={activePath}/>
 
                 <div className="homeRight">
-                    <div className={'homeSwitch'}><Switch handleModeSwitch={handleModeSwitch} isDarkMode={isDark}/></div>
+                    <div className="homeSwitch"><Switch handleModeSwitch={onThemeChange} isDarkMode={isDark} disabled={themeLocked}/></div>
                     <div className="homeLogo">
                         <Avatar src={avatar} size='large'/>
                     </div>

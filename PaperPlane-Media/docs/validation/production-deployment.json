@@ -1,0 +1,45 @@
+{
+  "businessTables": 12,
+  "businessTablesUnchanged": true,
+  "differences": [],
+  "revision": "45f80a069bddc975752f31947e493622d38453a7",
+  "legacyPurge": {
+    "verified": true,
+    "purged": 21,
+    "allLegacyUrlsGone": true,
+    "at": "2026-10-18T04:43:13.242250+00:00"
+  },
+  "productionAudio": {
+    "catalogTracks": 21,
+    "formats": {
+      "mp3": {
+        "grantKeys": 1,
+        "durationMs": 5801,
+        "decryptVerified": true,
+        "renewed": true
+      },
+      "flac": {
+        "grantKeys": 1,
+        "durationMs": 5803,
+        "decryptVerified": true,
+        "renewed": true
+      }
+    },
+    "health": {
+      "data": {
+        "status": "ok"
+      }
+    },
+    "authorizationCache": "no-store",
+    "/v1/catalog": 404,
+    "/v1/playback/sessions": 404
+  },
+  "productionBrowserTest": "not run: browser origin access declined; isolated 3-engine suite passed before deployment",
+  "cutover": {
+    "startedUtc": "2026-10-18T04:36:48.051902+00:00",
+    "revision": "45f80a069bddc975752f31947e493622d38453a7",
+    "seconds": 26.273,
+    "healthy": true,
+    "oldObjectsPrivate": true
+  }
+}

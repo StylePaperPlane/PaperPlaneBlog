@@ -1,7 +1,7 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import http from '../../apis/axios.tsx';
+import {getTagOne, getTagTwo, buildTagTree} from '../../apis/TagMethods';
 import { Dispatch } from 'react';
-import {TagLevelOne, TagLevelTwo} from "../../interface/TagType";
+import {TagLevelOne} from "../../interface/TagType";
 
 
 interface Tag {
@@ -30,23 +30,8 @@ const tagSlice = createSlice({
 
 const fetchTags = () => {
     return async (dispatch:Dispatch<PayloadAction<TagLevelOne[]>>) => {
-        const tagone = await http({
-            url: '/api/public/tagone',
-            method: 'GET'
-        }).then((res) => {
-            return res.data.data
-        });
-        const tagtwo = await http({
-            url: '/api/public/tagtwo',
-            method: 'GET'
-        }).then((res) => {
-            return res.data.data
-        });
-
-        const tree = tagone.map((item: { children: TagLevelTwo[]; title: string; }) => {
-            item.children = tagtwo.filter((child: { fatherTag: string; }) => child.fatherTag === item.title);
-            return item;
-        });
+        const [tagone, tagtwo] = await Promise.all([getTagOne(), getTagTwo()]);
+        const tree = buildTagTree(tagone,tagtwo);
 
         const tagCount = tagone.length + tagtwo.length
 

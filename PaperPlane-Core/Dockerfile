@@ -1,14 +1,14 @@
+FROM maven:3.9.5-eclipse-temurin-17 AS build
+WORKDIR /build
+COPY pom.xml ./
+RUN mvn -B -ntp dependency:go-offline
+COPY src ./src
+RUN mvn -B -ntp verify
+
 FROM eclipse-temurin:17-jre-alpine
-# 设置工作目录
+ARG COMMIT_SHA
+LABEL org.opencontainers.image.revision=${COMMIT_SHA}
 WORKDIR /paperplane
-# 将编译好的 Spring Boot JAR 文件复制到容器中。
-COPY target/PaperPlane-Core-1.0.0.jar /paperplane/PaperPlane-Core-1.0.0.jar
-
-# 设置环境变量
-ENV ENV_VARIABLE_NAME=value
-
-# 暴露 Spring Boot 应用程序的端口
+COPY --from=build /build/target/PaperPlane-Core-1.0.0.jar app.jar
 EXPOSE 8080
-
-# 定义容器启动命令
-CMD ["java", "-jar", "PaperPlane-Core-1.0.0.jar"]
+ENTRYPOINT ["java", "-jar", "app.jar"]

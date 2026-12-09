@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { chunkSplitPlugin } from 'vite-plugin-chunk-split';
 import compressionPlugin from 'vite-plugin-compression';
 import { visualizer } from 'rollup-plugin-visualizer';
+import {secureWorkerPlugin} from './scripts/secure-worker-plugin';
 
 const compressedAssetPattern = /\.(js|mjs|json|css|html)$/i;
 
@@ -17,7 +18,6 @@ const manualChunks = {
         /node_modules\/(?:@bytemd|bytemd)\//,
         /node_modules\/github-markdown-css\//,
         /node_modules\/katex\//,
-        /node_modules\/markdown-navbar\//,
         /node_modules\/react-markdown\//,
         /node_modules\/react-syntax-highlighter\//,
         /node_modules\/(?:rehype-katex|rehype-raw|remark-gfm|remark-math|remark-toc)\//,
@@ -27,13 +27,17 @@ const manualChunks = {
 };
 
 export default defineConfig(({command, mode}) => {
-    const loginSiteKey = loadEnv(mode, '.', '').VITE_LOGIN_TURNSTILE_SITE_KEY?.trim();
-    if (command === 'build' && mode === 'production' && !loginSiteKey) {
-        throw new Error('Production build requires VITE_LOGIN_TURNSTILE_SITE_KEY');
+    const env = loadEnv(mode, '.', '');
+    const mediaProxy = env.MEDIA_DEV_PROXY ?? 'http://127.0.0.1:8090';
+    const loginSiteKey = env.VITE_LOGIN_TURNSTILE_SITE_KEY?.trim();
+    const mediaSiteKey = env.VITE_MEDIA_TURNSTILE_SITE_KEY?.trim();
+    if (command === 'build' && mode === 'production' && (!loginSiteKey || !mediaSiteKey || /^[123]x/.test(loginSiteKey) || /^[123]x/.test(mediaSiteKey))) {
+        throw new Error('Production build requires real login and media Turnstile site keys');
     }
     return {
     base: '/',
     plugins: [
+        secureWorkerPlugin(),
         react(),
         chunkSplitPlugin({
             customSplitting: manualChunks,
@@ -52,6 +56,9 @@ export default defineConfig(({command, mode}) => {
             'Service-Worker-Allowed': '/',
         },
         proxy: {
+            '/api/v2': {target: env.CORE_DEV_PROXY ?? 'http://127.0.0.1:8080', changeOrigin: true},
+            '/v2': {target: mediaProxy, changeOrigin: true},
+            '^/assets/[a-f0-9]{64}\\.(json|pp2|init)$': {target: mediaProxy, changeOrigin: true},
             '/uploads': {
                 target: 'http://127.0.0.1:8080',
                 changeOrigin: true,

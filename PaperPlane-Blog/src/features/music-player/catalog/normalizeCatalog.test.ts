@@ -5,9 +5,9 @@ describe('normalizeCatalog', () => {
     it('shuffles the virtual all playlist and preserves custom playlist order', () => {
         const catalog = normalizeCatalog({
             tracks: [
-                {musicKey: 1, assetId: '00000000-0000-0000-0000-000000000001', title: '一', artist: '甲', audioFormat: 'mp3', coverUrl: null, lyricUrl: null, plaintextSize: 1, chunkSize: 1, chunkCount: 1, cipherUrl: '/a.ppm'},
-                {musicKey: 2, assetId: '00000000-0000-0000-0000-000000000002', title: '二', artist: '乙', audioFormat: 'flac', coverUrl: null, lyricUrl: null, plaintextSize: 1, chunkSize: 1, chunkCount: 1, cipherUrl: '/b.ppm'},
-                {musicKey: 3, assetId: '00000000-0000-0000-0000-000000000003', title: '三', artist: '丙', audioFormat: 'mp3', coverUrl: null, lyricUrl: null, plaintextSize: 1, chunkSize: 1, chunkCount: 1, cipherUrl: '/c.ppm'},
+                {musicKey: 1, assetId: '00000000-0000-0000-0000-000000000001', title: '一', artist: '甲', audioFormat: 'mp3', coverUrl: null, lyricUrl: null, manifestUrl: '/a.json', manifestSha256: 'a'.repeat(64)},
+                {musicKey: 2, assetId: '00000000-0000-0000-0000-000000000002', title: '二', artist: '乙', audioFormat: 'flac', coverUrl: null, lyricUrl: null, manifestUrl: '/b.json', manifestSha256: 'b'.repeat(64)},
+                {musicKey: 3, assetId: '00000000-0000-0000-0000-000000000003', title: '三', artist: '丙', audioFormat: 'mp3', coverUrl: null, lyricUrl: null, manifestUrl: '/c.json', manifestSha256: 'c'.repeat(64)},
             ],
             playlists: [{playlistId: 7, name: '夜间', trackIds: [2, 1, 3]}],
         }, () => 0);

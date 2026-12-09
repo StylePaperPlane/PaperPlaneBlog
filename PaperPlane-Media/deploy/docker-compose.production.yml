@@ -1,7 +1,351 @@
 networks:
   paperplane_network:
+  reader_state:
+    internal: true
+    ipam:
+      config:
+        -
+          subnet: "172.30.99.0/27"
+  media_proxy:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.98.0/28
+
+volumes:
+  reader_redis_data: {}
+  reader_replica_1_data: {}
+  reader_replica_2_data: {}
+  reader_sentinel_1_data: {}
+  reader_sentinel_2_data: {}
+  reader_sentinel_3_data: {}
+  reader_checkpoint: {}
 
 services:
+
+  paperplane_reader_replica_1:
+    image: "redis:8.8.0-alpine@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005"
+    restart: "always"
+    networks:
+      reader_state:
+        ipv4_address: "172.30.99.3"
+    environment:
+      READER_REDIS_PASSWORD: "${READER_REDIS_PASSWORD:?Set independent base64 Redis password}"
+      READER_REDIS_MODE: "sentinel"
+      READER_NODE_ADDRESS: "172.30.99.3"
+      READER_INITIAL_PRIMARY: "172.30.99.2"
+    entrypoint:
+      - "sh"
+      - "/opt/reader/entrypoint.sh"
+    volumes:
+      -
+        type: "volume"
+        source: "reader_replica_1_data"
+        target: "/data"
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/redis-entrypoint.sh"
+        target: "/opt/reader/entrypoint.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/redis-healthcheck.sh"
+        target: "/opt/reader/healthcheck.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "sh"
+        - "/opt/reader/healthcheck.sh"
+      interval: "5s"
+      timeout: "3s"
+      retries: 20
+    depends_on:
+      paperplane_reader_state:
+        condition: "service_started"
+        required: true
+  paperplane_reader_replica_2:
+    image: "redis:8.8.0-alpine@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005"
+    restart: "always"
+    networks:
+      reader_state:
+        ipv4_address: "172.30.99.4"
+    environment:
+      READER_REDIS_PASSWORD: "${READER_REDIS_PASSWORD:?Set independent base64 Redis password}"
+      READER_REDIS_MODE: "sentinel"
+      READER_NODE_ADDRESS: "172.30.99.4"
+      READER_INITIAL_PRIMARY: "172.30.99.2"
+    entrypoint:
+      - "sh"
+      - "/opt/reader/entrypoint.sh"
+    volumes:
+      -
+        type: "volume"
+        source: "reader_replica_2_data"
+        target: "/data"
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/redis-entrypoint.sh"
+        target: "/opt/reader/entrypoint.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/redis-healthcheck.sh"
+        target: "/opt/reader/healthcheck.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "sh"
+        - "/opt/reader/healthcheck.sh"
+      interval: "5s"
+      timeout: "3s"
+      retries: 20
+    depends_on:
+      paperplane_reader_state:
+        condition: "service_started"
+        required: true
+  paperplane_reader_sentinel_1:
+    image: "redis:8.8.0-alpine@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005"
+    restart: "always"
+    environment:
+      READER_REDIS_PASSWORD: "${READER_REDIS_PASSWORD:?Set independent base64 Redis password}"
+      READER_NODE_ADDRESS: "172.30.99.11"
+      READER_INITIAL_PRIMARY: "172.30.99.2"
+    networks:
+      reader_state:
+        ipv4_address: "172.30.99.11"
+    entrypoint:
+      - "sh"
+      - "/opt/reader/sentinel.sh"
+    volumes:
+      -
+        type: "volume"
+        source: "reader_sentinel_1_data"
+        target: "/data"
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/redis-sentinel.sh"
+        target: "/opt/reader/sentinel.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/sentinel-healthcheck.sh"
+        target: "/opt/reader/healthcheck.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      paperplane_reader_state:
+        condition: "service_started"
+        required: true
+    healthcheck:
+      test:
+        - "CMD"
+        - "sh"
+        - "/opt/reader/healthcheck.sh"
+      interval: "5s"
+      timeout: "3s"
+      retries: 20
+  paperplane_reader_sentinel_2:
+    image: "redis:8.8.0-alpine@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005"
+    restart: "always"
+    environment:
+      READER_REDIS_PASSWORD: "${READER_REDIS_PASSWORD:?Set independent base64 Redis password}"
+      READER_NODE_ADDRESS: "172.30.99.12"
+      READER_INITIAL_PRIMARY: "172.30.99.2"
+    networks:
+      reader_state:
+        ipv4_address: "172.30.99.12"
+    entrypoint:
+      - "sh"
+      - "/opt/reader/sentinel.sh"
+    volumes:
+      -
+        type: "volume"
+        source: "reader_sentinel_2_data"
+        target: "/data"
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/redis-sentinel.sh"
+        target: "/opt/reader/sentinel.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/sentinel-healthcheck.sh"
+        target: "/opt/reader/healthcheck.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      paperplane_reader_state:
+        condition: "service_started"
+        required: true
+    healthcheck:
+      test:
+        - "CMD"
+        - "sh"
+        - "/opt/reader/healthcheck.sh"
+      interval: "5s"
+      timeout: "3s"
+      retries: 20
+  paperplane_reader_sentinel_3:
+    image: "redis:8.8.0-alpine@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005"
+    restart: "always"
+    environment:
+      READER_REDIS_PASSWORD: "${READER_REDIS_PASSWORD:?Set independent base64 Redis password}"
+      READER_NODE_ADDRESS: "172.30.99.13"
+      READER_INITIAL_PRIMARY: "172.30.99.2"
+    networks:
+      reader_state:
+        ipv4_address: "172.30.99.13"
+    entrypoint:
+      - "sh"
+      - "/opt/reader/sentinel.sh"
+    volumes:
+      -
+        type: "volume"
+        source: "reader_sentinel_3_data"
+        target: "/data"
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/redis-sentinel.sh"
+        target: "/opt/reader/sentinel.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/sentinel-healthcheck.sh"
+        target: "/opt/reader/healthcheck.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      paperplane_reader_state:
+        condition: "service_started"
+        required: true
+    healthcheck:
+      test:
+        - "CMD"
+        - "sh"
+        - "/opt/reader/healthcheck.sh"
+      interval: "5s"
+      timeout: "3s"
+      retries: 20
+  paperplane_backend_2:
+    depends_on:
+      paperplane_db:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_state:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_replica_1:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_replica_2:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_sentinel_1:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_sentinel_2:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_sentinel_3:
+        condition: "service_healthy"
+        required: true
+    environment:
+      CORE_BIND: "0.0.0.0:8080"
+      CORE_CRAWL_REDIS_MODE: "sentinel"
+      CORE_CRAWL_REDIS_URL: "redis+sentinel://172.30.99.11:26379/0?addr=172.30.99.12:26379&addr=172.30.99.13:26379&master_name=paperplane-reader"
+      CORE_CRAWL_SECRET: "${CORE_CRAWL_SECRET:?Set independent reader protection secret}"
+      CORE_DATABASE_URL: "${CORE_DATABASE_URL:?Set URL-encoded existing business database URL}"
+      CORE_DB_MAX_CONNECTIONS: "5"
+      CORE_ENV: "production"
+      CORE_FILE_AUDIT_INTERVAL: "6h"
+      CORE_JWT_SECRET: "${CORE_JWT_SECRET:?Set new independent signing secret}"
+      CORE_TRUSTED_PROXY_PEERS: "172.30.98.2"
+      CORE_UPLOAD_ROOT: "/paperplane/upload-dir"
+      LOGIN_TURNSTILE_HOSTNAME: "blog.paperplane.codes"
+      LOGIN_TURNSTILE_SECRET: "${LOGIN_TURNSTILE_SECRET:?Set login Turnstile secret}"
+      PAPERPLANE_INTERNAL_SERVICE_TOKEN: "${PAPERPLANE_INTERNAL_SERVICE_TOKEN:?Set internal token}"
+      READER_REDIS_PASSWORD: "${READER_REDIS_PASSWORD:?Set independent base64 Redis password}"
+      CORE_CRAWL_CHECKPOINT_PATH: "/data/reader-checkpoint/state.json"
+    image: "paperplane_core2:${COMMIT_SHA:?Set source commit SHA}"
+    networks:
+      media_proxy:
+        ipv4_address: "172.30.98.5"
+      paperplane_network:
+        aliases:
+          - "paperplane-core"
+      reader_state: {}
+    restart: "always"
+    volumes:
+      -
+        bind:
+          create_host_path: true
+        source: "./backend/upload-dir"
+        target: "/paperplane/upload-dir"
+        type: "bind"
+      -
+        type: "volume"
+        source: "reader_checkpoint"
+        target: "/data/reader-checkpoint"
+  paperplane_reader_state:
+    image: "redis:8.8.0-alpine@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005"
+    restart: "always"
+    networks:
+      reader_state:
+        ipv4_address: "172.30.99.2"
+    environment:
+      READER_REDIS_PASSWORD: "${READER_REDIS_PASSWORD:?Set independent base64 Redis password}"
+      READER_REDIS_MODE: "sentinel"
+      READER_NODE_ADDRESS: "172.30.99.2"
+      READER_INITIAL_PRIMARY: "172.30.99.2"
+    entrypoint:
+      - "sh"
+      - "/opt/reader/entrypoint.sh"
+    volumes:
+      -
+        type: "volume"
+        source: "reader_redis_data"
+        target: "/data"
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/redis-entrypoint.sh"
+        target: "/opt/reader/entrypoint.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+      -
+        type: "bind"
+        source: "../../PaperPlane-Core2/deploy/redis-healthcheck.sh"
+        target: "/opt/reader/healthcheck.sh"
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - "CMD"
+        - "sh"
+        - "/opt/reader/healthcheck.sh"
+      interval: "5s"
+      timeout: "3s"
+      retries: 20
   paperplane_db:
     image: postgres:16-alpine
     environment:
@@ -19,34 +363,72 @@ services:
     restart: always
 
   paperplane_backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    image: paperplane_core:postgres
-    environment:
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
-      SPRING_DATASOURCE_URL: jdbc:postgresql://paperplane_db:5432/memory
-      SPRING_DATASOURCE_USERNAME: memory
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
-      PAPERPLANE_INTERNAL_SERVICE_TOKEN: ${PAPERPLANE_INTERNAL_SERVICE_TOKEN:?Set internal token}
-      LOCAL_UPLOAD_DIR: /paperplane/upload-dir
-      LOGIN_TURNSTILE_SECRET: ${LOGIN_TURNSTILE_SECRET:?Set login Turnstile secret}
-      LOGIN_TURNSTILE_HOSTNAME: blog.paperplane.codes
-    networks:
-      paperplane_network:
-        aliases:
-          - paperplane-core
     depends_on:
       paperplane_db:
-        condition: service_healthy
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_state:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_replica_1:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_replica_2:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_sentinel_1:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_sentinel_2:
+        condition: "service_healthy"
+        required: true
+      paperplane_reader_sentinel_3:
+        condition: "service_healthy"
+        required: true
+    environment:
+      CORE_BIND: "0.0.0.0:8080"
+      CORE_CRAWL_REDIS_MODE: "sentinel"
+      CORE_CRAWL_REDIS_URL: "redis+sentinel://172.30.99.11:26379/0?addr=172.30.99.12:26379&addr=172.30.99.13:26379&master_name=paperplane-reader"
+      CORE_CRAWL_SECRET: "${CORE_CRAWL_SECRET:?Set independent reader protection secret}"
+      CORE_DATABASE_URL: "${CORE_DATABASE_URL:?Set URL-encoded existing business database URL}"
+      CORE_DB_MAX_CONNECTIONS: "5"
+      CORE_ENV: "production"
+      CORE_FILE_AUDIT_INTERVAL: "6h"
+      CORE_JWT_SECRET: "${CORE_JWT_SECRET:?Set new independent signing secret}"
+      CORE_TRUSTED_PROXY_PEERS: "172.30.98.2"
+      CORE_UPLOAD_ROOT: "/paperplane/upload-dir"
+      LOGIN_TURNSTILE_HOSTNAME: "blog.paperplane.codes"
+      LOGIN_TURNSTILE_SECRET: "${LOGIN_TURNSTILE_SECRET:?Set login Turnstile secret}"
+      PAPERPLANE_INTERNAL_SERVICE_TOKEN: "${PAPERPLANE_INTERNAL_SERVICE_TOKEN:?Set internal token}"
+      READER_REDIS_PASSWORD: "${READER_REDIS_PASSWORD:?Set independent base64 Redis password}"
+      CORE_CRAWL_CHECKPOINT_PATH: "/data/reader-checkpoint/state.json"
+    image: "paperplane_core2:${COMMIT_SHA:?Set source commit SHA}"
+    networks:
+      media_proxy:
+        ipv4_address: "172.30.98.4"
+      paperplane_network:
+        aliases:
+          - "paperplane-core"
+      reader_state: {}
+    restart: "always"
     volumes:
-      - ./backend/upload-dir:/paperplane/upload-dir
-    restart: always
-
+      -
+        bind:
+          create_host_path: true
+        source: "./backend/upload-dir"
+        target: "/paperplane/upload-dir"
+        type: "bind"
+      -
+        type: "volume"
+        source: "reader_checkpoint"
+        target: "/data/reader-checkpoint"
   paperplane_media:
-    image: paperplane_media:production
+    image: ${MEDIA_IMAGE:?Set the existing verified Rust image reference}
     environment:
       MEDIA_ENV: production
+      MEDIA_TRUSTED_PROXY_PEERS: 172.30.98.2
+      MEDIA_TURNSTILE_SECRET: ${MEDIA_TURNSTILE_SECRET:?Set real media Turnstile secret}
+      MEDIA_TURNSTILE_HOSTNAME: blog.paperplane.codes
       MEDIA_BIND: 0.0.0.0:8090
       DATABASE_URL: ${MEDIA_DATABASE_URL:?Set runtime database URL}
       MIGRATION_DATABASE_URL: ${MEDIA_MIGRATION_DATABASE_URL:?Set migration database URL}
@@ -59,9 +441,10 @@ services:
       MEDIA_SESSION_HMAC_KEY: ${MEDIA_SESSION_HMAC_KEY:?Set HMAC key}
       PAPERPLANE_INTERNAL_SERVICE_TOKEN: ${PAPERPLANE_INTERNAL_SERVICE_TOKEN:?Set internal token}
       CORE_INTROSPECT_URL: http://paperplane-core:8080/api/internal/auth/introspect
-    ports:
-      - "127.0.0.1:8090:8090"
-    networks: [paperplane_network]
+    networks:
+      paperplane_network: {}
+      media_proxy:
+        ipv4_address: 172.30.98.3
     depends_on:
       paperplane_db:
         condition: service_healthy
@@ -73,18 +456,73 @@ services:
     restart: always
 
   paperplane_frontend:
-    image: nginx:stable-alpine
-    ports:
-      - "80:80"
-      - "443:443"
-    networks: [paperplane_network]
     depends_on:
-      - paperplane_backend
-      - paperplane_media
+      paperplane_backend:
+        condition: "service_started"
+        required: true
+      paperplane_media:
+        condition: "service_started"
+        required: true
+      paperplane_backend_2:
+        condition: "service_started"
+        required: true
+    image: "paperplane_blog:${COMMIT_SHA:?Set source commit SHA}"
+    networks:
+      media_proxy:
+        ipv4_address: "172.30.98.2"
+      paperplane_network: {}
+    ports:
+      -
+        mode: "ingress"
+        protocol: "tcp"
+        published: "80"
+        target: 80
+      -
+        mode: "ingress"
+        protocol: "tcp"
+        published: "443"
+        target: 443
+    restart: "always"
     volumes:
-      - ./frontend/dist:/usr/share/nginx/html:ro
-      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./media/data/objects:/srv/paperplane-media:ro
-      - /var/www/certbot:/var/www/certbot:ro
-      - /etc/letsencrypt:/etc/letsencrypt:ro
-    restart: always
+      -
+        bind:
+          create_host_path: true
+        read_only: true
+        source: "./frontend/nginx.conf"
+        target: "/etc/nginx/conf.d/default.conf"
+        type: "bind"
+      -
+        bind:
+          create_host_path: true
+        read_only: true
+        source: "./media/cloudflare-realip.conf"
+        target: "/etc/nginx/cloudflare-realip.conf"
+        type: "bind"
+      -
+        bind:
+          create_host_path: true
+        read_only: true
+        source: "./media/data/objects"
+        target: "/srv/paperplane-media"
+        type: "bind"
+      -
+        bind:
+          create_host_path: true
+        read_only: true
+        source: "/var/www/certbot"
+        target: "/var/www/certbot"
+        type: "bind"
+      -
+        bind:
+          create_host_path: true
+        read_only: true
+        source: "/etc/letsencrypt"
+        target: "/etc/letsencrypt"
+        type: "bind"
+      -
+        type: "bind"
+        source: "./frontend/go-upstream.conf"
+        target: "/etc/nginx/paperplane-go-upstream.conf"
+        read_only: true
+        bind:
+          create_host_path: false

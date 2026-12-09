@@ -1,5 +1,5 @@
 const getToken = () => {
-    return localStorage.getItem("tokenKey")
+    return localStorage.getItem("core2AdminToken")
 }
 
 export default getToken

@@ -1,0 +1,87 @@
+@font-face
+  font-family: 'JetBrains Mono NL'
+  src: url('./fonts/JetBrainsMonoNL-Regular.woff2') format('woff2')
+  font-weight: 400
+  font-style: normal
+  font-display: swap
+
+@font-face
+  font-family: 'JetBrains Mono NL'
+  src: url('./fonts/JetBrainsMonoNL-Bold.woff2') format('woff2')
+  font-weight: 700
+  font-style: normal
+  font-display: swap
+
+@font-face
+  font-family: 'JetBrains Mono NL'
+  src: url('./fonts/JetBrainsMonoNL-Italic.woff2') format('woff2')
+  font-weight: 400
+  font-style: italic
+  font-display: swap
+
+.readContainer
+  --code-bg: #fff5f7
+  --code-inline-bg: #f3eef3
+  --code-fg: #383a42
+  --code-comment: #666b79
+  --code-number: #8a5100
+  --code-keyword: #913995
+  --code-tag: #b73b37
+  --code-string: #376e29
+  --code-function: #2462b2
+  --code-url: #006985
+
+.frontDark .readContainer
+  --code-bg: #282c34
+  --code-inline-bg: #3d4761
+  --code-fg: #d9e1ee
+  --code-comment: #8994a6
+  --code-number: #d19a66
+  --code-keyword: #c678dd
+  --code-tag: #e06c75
+  --code-string: #98c379
+  --code-function: #61afef
+  --code-url: #56b6c2
+
+.readContainer .readContent [data-article-content]
+  :is(pre, code, kbd, samp)
+    font-family: 'JetBrains Mono NL', Consolas, monospace
+    font-variant-ligatures: none
+    font-feature-settings: 'calt' 0
+
+  :not(pre, .articleCode) > code
+    color: var(--code-fg)
+    background: var(--code-inline-bg)
+
+  :is(pre, pre .articleCode)
+    color: var(--code-fg)
+    background: var(--code-bg)
+
+  .articleCode
+    direction: ltr
+    line-height: 1.5
+    white-space: pre
+    tab-size: 2
+    code
+      background: transparent
+      color: inherit
+    .token
+      &:is(.comment, .prolog, .cdata)
+        color: var(--code-comment)
+        font-style: italic
+      &:is(.attr-name, .class-name, .boolean, .constant, .number, .atrule)
+        color: var(--code-number)
+      &.keyword
+        color: var(--code-keyword)
+      &:is(.property, .tag, .symbol, .deleted, .important)
+        color: var(--code-tag)
+      &:is(.selector, .string, .char, .builtin, .inserted, .regex, .attr-value)
+        color: var(--code-string)
+      &:is(.variable, .operator, .function)
+        color: var(--code-function)
+      &.url
+        color: var(--code-url)
+      &:is(.bold, .important)
+        font-weight: 700
+      &.italic
+        font-style: italic

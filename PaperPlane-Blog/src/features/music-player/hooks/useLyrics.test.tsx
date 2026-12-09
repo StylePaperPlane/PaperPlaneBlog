@@ -7,7 +7,6 @@ const makeTrack = (musicKey: number, lyricUrl: string): MusicTrack => ({
     musicKey,
     title: `歌曲 ${musicKey}`,
     audioFormat: 'mp3',
-    audioUrl: '',
     coverUrl: '',
     lyricUrl,
     sortOrder: musicKey,

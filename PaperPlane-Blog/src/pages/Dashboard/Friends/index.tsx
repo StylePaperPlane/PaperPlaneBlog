@@ -3,6 +3,7 @@ import {Avatar, Button, Form, Input, message, Modal, Space, Table, Tag, Typograp
 import type {TableProps} from "antd";
 import {PlusOutlined} from "@ant-design/icons";
 import {useEffect, useState} from "react";
+import type {CreateFriendRequest} from '../../../features/blog-api/types';
 import {Friend} from "../../../interface/FriendType";
 import {addFriend, delFriends, getFriendsList} from "../../../apis/FriendMethods.tsx";
 
@@ -13,7 +14,7 @@ const Friends = () => {
     const [staticDate, setStaticDate] = useState<Friend[]>([]);
     const [isModaldelOpen, setIsDelModalOpen] = useState(false);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [form] = Form.useForm();
+    const [form] = Form.useForm<CreateFriendRequest>();
 
     useEffect(() => {
         initFriendsList();
@@ -48,7 +49,7 @@ const Friends = () => {
             const res = await addFriend({
                 ...values,
                 status: 1
-            } as Friend);
+            });
             if (res.status === 200) {
                 message.success('添加成功');
                 form.resetFields();

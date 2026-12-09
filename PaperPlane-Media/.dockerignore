@@ -1,4 +1,6 @@
-target
 data
+target
 .env
+.env.*
 .git
+*.log
